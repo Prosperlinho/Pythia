@@ -6,7 +6,6 @@ import { ArrowUp } from "lucide-react";
 import { useRouter } from "next/navigation";
 import LandingIntro from "@/components/LandingIntro";
 import SiteFooter from "@/components/SiteFooter";
-import { useWallet } from "@/components/WalletProvider";
 import { ethers } from "ethers";
 
 const MARKETPLACE_PATH = "/marketplace";
@@ -49,7 +48,8 @@ function scrollToTop() {
 
 export default function LandingPage() {
   const router = useRouter();
-  const { accountId, isReady, error: walletContextError, signIn } = useWallet();
+  const isReady = true;
+  const walletContextError = null;
   const [isAwaitingWallet, setIsAwaitingWallet] = useState(false);
   const [connectError, setConnectError] = useState<string | null>(null);
   const [showBackToTop, setShowBackToTop] = useState(false);
@@ -79,14 +79,6 @@ export default function LandingPage() {
     };
   }, []);
 
-  // Enter the marketplace only once a wallet connection has actually landed.
-  useEffect(() => {
-    if (!accountId) return;
-    if (isAwaitingWallet || readIntent()) {
-      writeIntent(false);
-      router.push(MARKETPLACE_PATH);
-    }
-  }, [accountId, isAwaitingWallet, router]);
 
   const [showWalletChoice, setShowWalletChoice] = useState(false);
 

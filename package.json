@@ -9,16 +9,11 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@near-wallet-selector/core": "^10.1.4",
-    "@near-wallet-selector/meteor-wallet": "^10.1.4",
-    "@near-wallet-selector/modal-ui": "^10.1.4",
-    "@near-wallet-selector/my-near-wallet": "^10.1.4",
     "@phala/dcap-qvl": "^0.7.1",
     "@zama-fhe/sdk": "^3.9.2",
     "buffer": "^6.0.3",
     "ethers": "^6.17.0",
     "lucide-react": "^1.65.0",
-    "near-api-js": "^7.4.0",
     "next": "16.4.3",
     "openai": "^7.43.0",
     "pdf-parse": "^2.4.5",

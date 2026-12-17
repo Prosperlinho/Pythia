@@ -273,7 +273,7 @@ export default function ScorePage() {
           Pay for the answer. Never hand over the dataset. Credit scores computed on encrypted financial data.
         </p>
         <p className="mt-2 text-center text-xs text-[#8a6d6d]">
-          <Link href="/" className="underline">Landing</Link> · <Link href="/marketplace" className="underline">Marketplace (NEAR)</Link> ·{" "}
+          <Link href="/" className="underline">Landing</Link> · <Link href="/marketplace" className="underline">Marketplace</Link> ·{" "}
           <a className="underline" href={`https://testnet.bscscan.com/address/${CONTRACT}`} target="_blank" rel="noreferrer">Contract on BscScan</a>
         </p>
 

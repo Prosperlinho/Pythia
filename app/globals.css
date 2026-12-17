@@ -51,45 +51,6 @@ textarea {
   color-scheme: dark;
 }
 
-#near-wallet-selector-modal,
-#near-wallet-selector-modal.dark-theme,
-#near-wallet-selector-modal .dark-theme {
-  --backdrop-bg: rgb(2 6 23 / 82%);
-  --heading-color: #F8FAFC;
-  --text-color: #94A3B8;
-  --sidebar-border-color: rgb(255 255 255 / 12%);
-  --selected-wallet-bg: #0E7490;
-  --selected-wallet-bg-hover: #0891B2;
-  --wallet-option-border-color: rgb(34 211 238 / 25%);
-  --wallet-option-bg-hover: rgb(34 211 238 / 12%);
-  --wallet-option-outline-color: #22D3EE;
-  --content-bg: #060B14;
-  --change-path-bg: #0F172A;
-  --home-button-bg: #0F172A;
-  --confirm-button-bg: #06B6D4;
-  --confirm-button-bg-hover: #22D3EE;
-  --error: #F87171;
-  --close-button-bg-color: #0F172A;
-  --close-button-fill-icon-color: #94A3B8;
-  --spinner-color: #22D3EE;
-  --bottom-section: #060B14;
-  --mobile-text: #F8FAFC;
-  --connected-green: #22D3EE;
-  --gradient-dark-icon: radial-gradient(124.37% 124.37% at 91.67% -25%, #1E1B4B 0%, #060B14 100%);
-  --get-wallet-option-bg-color: #0F172A;
-  --get-wallet-option-bg-color-hover: rgb(139 92 246 / 12%);
-  --get-wallet-option-border-color: rgb(139 92 246 / 25%);
-  --get-wallet-option-box-shadow: 0 0 20px rgb(34 211 238 / 8%);
-  --get-wallet-outline-color: #22D3EE;
-  --secondary-button-bg-color: rgb(34 211 238 / 12%);
-  --secondary-button-border-color: rgb(34 211 238 / 25%);
-  --secondary-button-text-color: #67E8F9;
-  --what-wallet-icon-color: #22D3EE;
-  --deprecated-icon-bg-color: #0F172A;
-  --deprecated-icon-bg-color-selected: #0E7490;
-  --option-wallet-bg-color: #0F172A;
-  --option-single-wallet-bg-color: #060B14;
-}
 
 @keyframes pulse-glow {
   0%,
