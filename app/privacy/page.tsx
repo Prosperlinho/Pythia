@@ -29,7 +29,7 @@ export default function PrivacyPage() {
       sections={SECTIONS}
       intro={
         <p>
-          Pythia is a hackathon project running on NEAR testnet. This policy describes what data the app
+          Pythia is a hackathon project running on BNB Smart Chain testnet. This policy describes what data the app
           handles, where it goes and how long it is kept. It reflects how the code works today, including its
           limits.
         </p>
@@ -38,7 +38,7 @@ export default function PrivacyPage() {
       <InfoSection id="summary" title="Summary">
         <ul>
           <li>There are no Pythia accounts, no cookies, no analytics and no advertising trackers.</li>
-          <li>You are identified only by your NEAR account ID, which is public on the blockchain.</li>
+          <li>You are identified only by your wallet address, which is public on the blockchain.</li>
           <li>
             Questions are only ever sent encrypted to a verified AI enclave, and the question text isn&apos;t kept
             after your request finishes.
@@ -62,11 +62,11 @@ export default function PrivacyPage() {
 
       <InfoSection id="wallet" title="Wallet and payments">
         <p>
-          When you connect a wallet, the app learns your NEAR account ID. It never sees or stores your private
-          keys; signing happens in your wallet. Your browser reads your balance from a public NEAR RPC node.
+          When you connect a wallet, the app learns your wallet address. It never sees or stores your private
+          keys; signing happens in your wallet. Your browser reads your balance from a public BNB Chain RPC node.
         </p>
         <p>
-          Every payment is a transfer on the NEAR blockchain. Transactions, including the sender, receiver,
+          Every payment is a transfer on BNB Chain. Transactions, including the sender, receiver,
           amount and time, are <strong>public and permanent</strong>. Neither Pythia nor anyone else can
           remove them.
         </p>
@@ -170,7 +170,7 @@ export default function PrivacyPage() {
       <InfoSection id="browser" title="Data in your browser">
         <p>The app stores a few things in your browser&apos;s local and session storage. They are not sent to Pythia:</p>
         <ul>
-          <li>Your wallet session, kept by the NEAR Wallet Selector so you stay connected.</li>
+          <li>Your wallet session, kept by your wallet so you stay connected.</li>
           <li>
             Your recent activity in the marketplace (up to 50 entries: type, amount, vault name and transaction
             hash), stored per account.
@@ -279,7 +279,7 @@ export default function PrivacyPage() {
             </tr>
             <tr>
               <td>Blockchain transactions</td>
-              <td>Permanently, on the public NEAR testnet</td>
+              <td>Permanently, on the public BNB Smart Chain testnet</td>
             </tr>
             <tr>
               <td>Browser storage</td>

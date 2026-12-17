@@ -195,7 +195,6 @@ export default function LandingPage() {
             <p className="mt-1 text-sm text-[#c9a9a9]">Pythia Score runs on BNB Chain. Connect a browser EVM wallet, or create an embedded wallet in this browser.</p>
             <button type="button" onClick={() => void connectEvmAndOpen()} className="mt-4 w-full rounded-full bg-[#6e1423] py-3 font-semibold text-white hover:bg-[#8e1b2f]">Browser EVM wallet</button>
             <button type="button" onClick={createEmbeddedAndOpen} className="mt-2 w-full rounded-full border border-[#8e1b2f]/60 py-3 font-semibold hover:bg-[#6e1423]/20">Create embedded wallet</button>
-            <a href="/marketplace" className="mt-3 block text-center text-xs text-[#8a6d6d] underline">Legacy NEAR marketplace</a>
             <button type="button" onClick={() => setShowWalletChoice(false)} className="mt-2 w-full py-2 text-xs text-[#8a6d6d]">Cancel</button>
           </div>
         </div>

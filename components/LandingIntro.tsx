@@ -38,7 +38,7 @@ const PILLARS: { icon: LucideIcon; title: string; description: string }[] = [
   {
     icon: Coins,
     title: "Paid insights",
-    description: "Every question is a small NEAR payment that goes straight to the data owner.",
+    description: "Every question is a small BNB payment that goes straight to the data owner.",
   },
   {
     icon: KeyRound,
@@ -50,13 +50,13 @@ const PILLARS: { icon: LucideIcon; title: string; description: string }[] = [
 const HOW_IT_WORKS: { icon: LucideIcon; title: string; description: string }[] = [
   { icon: Store, title: "Pick a vault", description: "Browse private datasets listed by their owners." },
   { icon: MessageSquareText, title: "Ask a question", description: "Describe what you want to know in plain language." },
-  { icon: Wallet, title: "Pay per question", description: "Confirm the vault's price in your NEAR wallet." },
+  { icon: Wallet, title: "Pay per question", description: "Confirm the vault's price in your EVM wallet." },
   { icon: Sparkles, title: "Get the insight", description: "Receive an answer. The source data stays in the vault." },
 ];
 
 const OWNER_POINTS: { icon: LucideIcon; text: string }[] = [
   { icon: Upload, text: "Publish a dataset as a private vault in minutes." },
-  { icon: Coins, text: "Set your own price per question and get paid in NEAR." },
+  { icon: Coins, text: "Set your own price per question and get paid in BNB." },
   { icon: LockKeyhole, text: "Raw files are never handed to buyers." },
 ];
 
@@ -128,7 +128,7 @@ function VaultIllustration() {
             <p className="text-xs text-slate-400">Private vault · 1,240 rows</p>
           </div>
           <span className="ml-auto rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-slate-200">
-            0.15 NEAR
+            0.001 tBNB
           </span>
         </div>
 
@@ -194,7 +194,7 @@ export default function LandingIntro(props: LandingIntroProps) {
             </Reveal>
             <Reveal once delay={160}>
               <p className="mt-5 max-w-xl text-base leading-7 text-slate-400 sm:text-lg sm:leading-8">
-                Pythia is a marketplace of private data vaults. Owners set a price per question, buyers pay in NEAR
+                Pythia is a marketplace of private data vaults. Owners set a price per question, buyers pay in BNB
                 and get an answer, and the source files never leave the vault.
               </p>
             </Reveal>

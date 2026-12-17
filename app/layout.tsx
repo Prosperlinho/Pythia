@@ -5,7 +5,7 @@ import WalletProvider from "@/components/WalletProvider";
 
 export const metadata: Metadata = {
   title: "Pythia | Confidential data marketplace",
-  description: "A marketplace of private data vaults. Owners set a price per question; buyers pay in NEAR for insights while the source data stays private.",
+  description: "A marketplace of private data vaults. Owners set a price per question; buyers pay in BNB for insights while the source data stays private.",
 };
 
 export const viewport: Viewport = {

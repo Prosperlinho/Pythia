@@ -1,11 +1,11 @@
 # Pythia
 
-> Formerly BlindSight. Renamed December 2026 as the project expands from NEAR to confidential ML on BNB Chain with Zama FHE.
+> Formerly BlindSight. Renamed December 2026. Confidential ML on BNB Chain with Zama FHE, plus AI enclave inference.
 
 > Ask a question. Pay for the answer. Never hand over the dataset.
 
-Pythia is a confidential data marketplace on NEAR testnet. Publishers list datasets in sealed
-vaults. Buyers pay in NEAR to ask a question and get an AI answer, never the raw records. The AI
+Pythia is a confidential data and ML marketplace on BNB Smart Chain testnet. Publishers list datasets in sealed
+vaults and encrypted score vaults. Buyers pay in BNB to ask a question or buy a score, never the raw records. The AI
 runs in an attested hardware enclave on NEAR AI Cloud. Pythia verifies that enclave on every
 question, encrypts the question to it, and shows a signed privacy receipt with the answer.
 

@@ -32,7 +32,7 @@ export default function DocsPage() {
         <p>
           Pythia sells answers about a dataset, never the dataset itself. This guide covers buying an
           answer, reading the privacy receipt, publishing your own vault and calling the API from an agent.
-          Everything runs on <strong className="text-white">NEAR testnet</strong>.
+          Everything runs on <strong className="text-white">BNB Smart Chain testnet</strong>.
         </p>
       }
     >
@@ -44,7 +44,7 @@ export default function DocsPage() {
             dataset is encrypted at rest and is never shown to buyers.
           </li>
           <li>
-            <strong>Buyers</strong> (people or AI agents) pay that price in NEAR to ask one question and get an
+            <strong>Buyers</strong> (people or AI agents) pay that price in BNB to ask one question and get an
             AI-written answer.
           </li>
         </ul>
@@ -58,13 +58,13 @@ export default function DocsPage() {
       <InfoSection id="getting-started" title="Getting started">
         <ol>
           <li>
-            Get a NEAR testnet wallet, such as{" "}
+            Get a BNB Smart Chain testnet wallet, such as{" "}
             <a href="https://testnet.mynearwallet.com/" target="_blank" rel="noreferrer">MyNearWallet</a> or
             Meteor.
           </li>
           <li>
-            Fund it from the <a href="https://near-faucet.io/" target="_blank" rel="noreferrer">NEAR testnet faucet</a>.
-            Testnet NEAR has no monetary value.
+            Fund it from the <a href="https://testnet.bnbchain.org/faucet-smart" target="_blank" rel="noreferrer">BNB Smart Chain testnet faucet</a>.
+            Testnet BNB has no monetary value.
           </li>
           <li>
             Click <strong>Open Marketplace</strong> on the <Link href="/">home page</Link> and connect your
@@ -278,21 +278,21 @@ export default function DocsPage() {
             </tr>
             <tr>
               <td>Platform fee, per question</td>
-              <td>0.01 NEAR</td>
+              <td>0.001 tBNB</td>
               <td>Pythia treasury</td>
             </tr>
             <tr>
               <td>Publishing fee, one time</td>
-              <td>0.05 NEAR</td>
+              <td>0.005 tBNB</td>
               <td>Pythia treasury</td>
             </tr>
           </tbody>
         </table>
-        <p>The ten sample vaults cost between 0.1 and 0.2 NEAR per question. Network gas is extra and very small.</p>
+        <p>The ten sample vaults cost in tBNB per question. Network gas is extra and very small.</p>
       </InfoSection>
 
       <InfoSection id="agents" title="API for agents">
-        <p>Any program with a NEAR testnet key can buy answers without a browser:</p>
+        <p>Any program with a BNB Smart Chain testnet key can buy answers without a browser:</p>
         <ol>
           <li>Transfer the vault price to the vault&apos;s payout account, and the fee to the platform treasury.</li>
           <li>
