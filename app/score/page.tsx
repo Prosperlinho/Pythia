@@ -27,7 +27,11 @@ export default function MarketplacePage() {
   const [status, setStatus] = useState("");
   const [activity, setActivity] = useState<{ label: string; hash: string; time: string }[]>([]);
   const [explorerOpen, setExplorerOpen] = useState(true);
-  const recordTx = (label: string, hash: string) => setActivity((a) => [{ label, hash, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }, ...a].slice(0, 8));
+  const recordTx = (label: string, hash: string) => setActivity((a) => {
+    const next = [{ label, hash, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }, ...a.filter((x) => x.hash !== hash)].slice(0, 8);
+    try { localStorage.setItem("pythia:activity:v1", JSON.stringify(next)); } catch { /* private mode */ }
+    return next;
+  });
   const [busy, setBusy] = useState(false);
   const [datasets, setDatasets] = useState<DatasetMeta[]>(DATASETS);
   const [selected, setSelected] = useState<DatasetMeta>(DATASETS[0]);
@@ -46,6 +50,10 @@ export default function MarketplacePage() {
   }, []);
 
   useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("pythia:activity:v1") || "[]") as { label: string; hash: string; time: string }[];
+      if (Array.isArray(saved)) setActivity(saved.filter((a) => a && typeof a.hash === "string" && typeof a.label === "string").slice(0, 8));
+    } catch { /* ignore corrupt local activity */ }
     if (hasPasskeyWallet()) {
       const addr = passkeyAddress();
       if (addr) { setAccount(addr); setMode("passkey"); }
