@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ethers } from "ethers";
+import { DATASETS } from "@/lib/datasets";
 import { createPasskeyWallet, hasPasskeyWallet, passkeyAddress, removePasskeyWallet, unlockWithPasskey } from "@/lib/passkeyWallet";
 
 const CONTRACT = "0xCa56268d6784a992cBCFAdC201291bEd5038a862";
@@ -15,7 +16,7 @@ const ABI = [
   "function vaults(uint256) view returns (address,bytes32,bytes32,bytes32,bytes32,uint256,bool)",
   "function nextVaultId() view returns (uint256)",
 ];
-type Tab = "explorer" | "query" | "publish";
+type Tab = "datasets" | "explorer" | "query" | "publish";
 const SEEDED_NAMES: Record<number, { name: string; blurb: string }> = {
   0: { name: "Strong Borrower Profile", blurb: "Steady income, low debt, reliable repayments" },
   1: { name: "Premium Credit Profile", blurb: "High income, long history, near-perfect repayments" },
@@ -38,7 +39,7 @@ type Vault = { id: number; owner: string; price: string; active: boolean };
 type Eth = { request: (a: { method: string; params?: unknown[] }) => Promise<unknown> };
 
 export default function ScorePage() {
-  const [tab, setTab] = useState<Tab>("explorer");
+  const [tab, setTab] = useState<Tab>("datasets");
   const [account, setAccount] = useState("");
   const [mode, setMode] = useState<"none" | "external" | "passkey">("none");
   const [balance, setBalance] = useState<string | null>(null);
@@ -53,6 +54,28 @@ export default function ScorePage() {
   const [form, setForm] = useState({ income: "500000", debt: "100000", repayment: "800", tenure: "24", price: "0.001" });
   const [vaultId, setVaultId] = useState("0");
   const [score, setScore] = useState<string | null>(null);
+  const [selectedDataset, setSelectedDataset] = useState(DATASETS[0]);
+  const [question, setQuestion] = useState("");
+  const [insight, setInsight] = useState<string | null>(null);
+
+  async function askDataset() {
+    if (!question.trim()) { setStatus("Type a question for this dataset first."); return; }
+    setBusy(true); setInsight(null);
+    try {
+      const { signer } = await signerAndSdk();
+      setStatus(`Paying ${selectedDataset.price} tBNB for one insight…`);
+      const tx = await signer.sendTransaction({ to: "0xe06866e427E9BD8a3D24457EBb21AA60A58f6585", value: ethers.parseEther(selectedDataset.price) });
+      await tx.wait();
+      setStatus("Paid. The enclave is reading the sealed dataset…");
+      const res = await fetch("/api/dataset-query", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ datasetId: selectedDataset.id, question, txHash: tx.hash, payer: account }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Query failed");
+      setInsight(data.insight);
+      setStatus("Insight delivered. The raw dataset stayed sealed.");
+      void loadBalance(account);
+    } catch (err) { setStatus(err instanceof Error ? err.message.slice(0, 240) : "Query failed"); }
+    finally { setBusy(false); }
+  }
   const menuRef = useRef<HTMLDivElement>(null);
 
   const eth = () => (window as unknown as { ethereum?: Eth }).ethereum;
@@ -231,7 +254,7 @@ export default function ScorePage() {
     </label>
   );
   const TABS: { id: Tab; label: string }[] = [
-    { id: "explorer", label: "Vault Explorer" }, { id: "query", label: "Query" }, { id: "publish", label: "Publish" },
+    { id: "datasets", label: "Datasets" }, { id: "explorer", label: "Score Vaults" }, { id: "query", label: "Query" }, { id: "publish", label: "Publish" },
   ];
 
   return (
@@ -297,13 +320,44 @@ export default function ScorePage() {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6">
-        <h1 className="text-center font-serif text-4xl">Confidential Credit Scores</h1>
+        <h1 className="text-center font-serif text-4xl">Private Datasets, Sold as Answers</h1>
         <p className="mx-auto mt-2 max-w-xl text-center text-[15px] leading-6 text-[#c9a9a9]">
-          Buy a credit score computed on encrypted income, debt and repayment data. The raw numbers stay sealed on BNB Chain — only the score is revealed, and only to you.
+          Owners sell access to private datasets without handing them over. Pay per question, get an AI insight from the enclave — the raw data never leaves the vault. Credit scores are computed the same way, on encrypted financial data.
         </p>
         <p className="mt-2 text-center text-xs text-[#8a6d6d]">
           <a className="underline" href={`https://testnet.bscscan.com/address/${CONTRACT}`} target="_blank" rel="noreferrer">Contract on BscScan</a>
         </p>
+
+        {tab === "datasets" && (
+          <section className="mt-8">
+            <div className="grid gap-3 sm:grid-cols-2">
+              {DATASETS.map((d) => (
+                <button key={d.id} onClick={() => { setSelectedDataset(d); setInsight(null); }}
+                  className={`rounded-2xl border p-5 text-left ${selectedDataset.id === d.id ? "border-[#e0657a] bg-[#160a0d]" : "border-[#4a0e14] bg-[#0d0507]"}`}>
+                  <p className="text-xs font-semibold tracking-widest text-[#e0657a]">{d.category.toUpperCase()} · {d.records}</p>
+                  <p className="mt-1 font-semibold">{d.name}</p>
+                  <p className="mt-1 text-sm leading-6 text-[#c9a9a9]">{d.description}</p>
+                  <p className="mt-2 text-sm">{d.price} tBNB <span className="text-[#8a6d6d]">per question</span></p>
+                </button>
+              ))}
+            </div>
+            <div className="mx-auto mt-6 max-w-xl rounded-2xl border border-[#4a0e14] bg-[#0d0507] p-5">
+              <h2 className="text-lg font-semibold">Ask {selectedDataset.name}</h2>
+              <p className="mt-1 text-sm text-[#c9a9a9]">You buy the insight, never the dataset. The answer is generated inside the AI enclave.</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {selectedDataset.sampleQuestions.map((q) => (
+                  <button key={q} onClick={() => setQuestion(q)} className="rounded-full border border-[#4a0e14] px-3 py-1.5 text-xs text-[#c9a9a9]">{q}</button>
+                ))}
+              </div>
+              <textarea className={`${inputCls} mt-3 min-h-24`} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask anything this dataset can answer…" />
+              <button disabled={!account || busy} onClick={() => void askDataset()}
+                className="mt-3 w-full rounded-full bg-[#6e1423] py-3.5 font-semibold text-white disabled:opacity-40">
+                {busy ? "Working…" : account ? `Pay ${selectedDataset.price} tBNB & ask` : "Enter with passkey first"}
+              </button>
+              {insight && <div className="mt-4 whitespace-pre-wrap rounded-xl border border-[#4a0e14]/70 bg-black p-4 text-sm leading-6">{insight}</div>}
+            </div>
+          </section>
+        )}
 
         {tab === "explorer" && (
           <section className="mt-8 rounded-2xl border border-[#4a0e14] bg-[#0d0507] p-5">
