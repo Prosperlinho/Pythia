@@ -3,7 +3,7 @@
  * builds the prompt, runs it on NEAR AI over attested OHTTP (with retries),
  * then applies the aggregate-only output guard.
  *
- * Shared by the Next.js route (direct mode) and the BlindSight enclave
+ * Shared by the Next.js route (direct mode) and the Pythia enclave
  * (enclave mode), so both enforce exactly the same prompt and guard.
  */
 import { AGGREGATE_ONLY_RULES, checkAnswer, type GuardReason } from "./answerGuard";
@@ -24,7 +24,7 @@ const MIN_RETRY_BUDGET_MS = 12_000;
 const MAX_INFERENCE_ATTEMPTS = 2;
 const INFERENCE_MAX_TOKENS = 450;
 
-export const SYSTEM_PROMPT = `You are BlindSight's analyst. Answer the user's question using only the dataset in this request.
+export const SYSTEM_PROMPT = `You are Pythia's analyst. Answer the user's question using only the dataset in this request.
 
 How to answer:
 - Lead with the direct answer. No preamble, no restating the question, no "Based on the dataset".

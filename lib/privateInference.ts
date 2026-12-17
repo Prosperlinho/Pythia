@@ -103,7 +103,7 @@ class AttestationError extends Error {
 
 /**
  * The prompt was not sent because it could not travel encrypted to a verified
- * enclave. BlindSight never falls back to plain HTTPS: the prompt contains the
+ * enclave. Pythia never falls back to plain HTTPS: the prompt contains the
  * buyer's question and vault data, so it only leaves the server via OHTTP.
  */
 export class PrivateTransportError extends Error {

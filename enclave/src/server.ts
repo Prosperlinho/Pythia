@@ -1,5 +1,5 @@
 /**
- * BlindSight enclave service. Runs inside a Phala Cloud confidential VM
+ * Pythia enclave service. Runs inside a Phala Cloud confidential VM
  * (Intel TDX, dstack).
  *
  * This is the only place a published dataset is ever decrypted. It:

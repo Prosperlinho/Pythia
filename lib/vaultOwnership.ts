@@ -3,11 +3,11 @@
  * unpublishing it. Shared by the browser, which asks the wallet to sign it, and
  * the server, which rebuilds and verifies it.
  */
-export const OWNERSHIP_RECIPIENT = "BlindSight";
+export const OWNERSHIP_RECIPIENT = "Pythia";
 export const UNPUBLISH_SIGNATURE_MAX_AGE_MS = 5 * 60 * 1000;
 export const OWNERSHIP_NONCE_BYTES = 32;
 
-const MESSAGE_PREFIX = "Unpublish BlindSight vault ";
+const MESSAGE_PREFIX = "Unpublish Pythia vault ";
 const ISSUED_AT_PREFIX = "Issued at: ";
 
 export function buildUnpublishMessage(vaultId: string, issuedAt: string): string {

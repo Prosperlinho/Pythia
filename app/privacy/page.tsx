@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import InfoPage, { InfoSection } from "@/components/InfoPage";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | BlindSight",
-  description: "What data BlindSight handles, where it goes and how long it is kept.",
+  title: "Privacy Policy | Pythia",
+  description: "What data Pythia handles, where it goes and how long it is kept.",
 };
 
 const LAST_UPDATED = "November 24, 2026";
@@ -29,7 +29,7 @@ export default function PrivacyPage() {
       sections={SECTIONS}
       intro={
         <p>
-          BlindSight is a hackathon project running on NEAR testnet. This policy describes what data the app
+          Pythia is a hackathon project running on NEAR testnet. This policy describes what data the app
           handles, where it goes and how long it is kept. It reflects how the code works today, including its
           limits.
         </p>
@@ -37,23 +37,23 @@ export default function PrivacyPage() {
     >
       <InfoSection id="summary" title="Summary">
         <ul>
-          <li>There are no BlindSight accounts, no cookies, no analytics and no advertising trackers.</li>
+          <li>There are no Pythia accounts, no cookies, no analytics and no advertising trackers.</li>
           <li>You are identified only by your NEAR account ID, which is public on the blockchain.</li>
           <li>
             Questions are only ever sent encrypted to a verified AI enclave, and the question text isn&apos;t kept
             after your request finishes.
           </li>
           <li>
-            Answers are aggregate-only: BlindSight refuses questions that ask for raw records and withholds answers
+            Answers are aggregate-only: Pythia refuses questions that ask for raw records and withholds answers
             that reproduce them.
           </li>
           <li>
             Published datasets are encrypted at rest and deleted when you unpublish. In enclave mode they are
-            encrypted in your browser and can only be opened inside BlindSight&apos;s attested enclave; otherwise
-            BlindSight&apos;s server can decrypt them to answer questions.
+            encrypted in your browser and can only be opened inside Pythia&apos;s attested enclave; otherwise
+            Pythia&apos;s server can decrypt them to answer questions.
           </li>
           <li>
-            BlindSight keeps an activity record of paid questions, uploads and removals: account IDs, vault,
+            Pythia keeps an activity record of paid questions, uploads and removals: account IDs, vault,
             amounts and transaction hashes. It never includes question text, answers or dataset contents.
           </li>
           <li>We don&apos;t sell or share your data for marketing.</li>
@@ -67,28 +67,28 @@ export default function PrivacyPage() {
         </p>
         <p>
           Every payment is a transfer on the NEAR blockchain. Transactions, including the sender, receiver,
-          amount and time, are <strong>public and permanent</strong>. Neither BlindSight nor anyone else can
+          amount and time, are <strong>public and permanent</strong>. Neither Pythia nor anyone else can
           remove them.
         </p>
         <p>
           To verify a payment, the server looks up the transaction on a public RPC node. It keeps the transaction
           hash for up to 24 hours to stop the same payment being used twice, together with a keyed hash of the
-          question it paid for. These are held in server memory or in BlindSight&apos;s Redis database (Upstash),
+          question it paid for. These are held in server memory or in Pythia&apos;s Redis database (Upstash),
           so every server instance sees them. Publishing-fee transaction hashes are stored with the vault listing
           for as long as the vault exists.
         </p>
         <p>
-          After a payment is verified and the answer released, or a vault is published or unpublished, BlindSight
+          After a payment is verified and the answer released, or a vault is published or unpublished, Pythia
           adds an entry to an <strong>activity record</strong> in its Supabase database. Each entry holds the
           account that paid or published, the vault&apos;s ID and title, the receiving account, the amounts, the
           transaction hashes and the time. The same details are already public on chain; the record links each
           payment to the vault it was for. It is used for platform accounting and abuse review, is visible only to
-          BlindSight&apos;s administrator, and is not shown to other users.
+          Pythia&apos;s administrator, and is not shown to other users.
         </p>
       </InfoSection>
 
       <InfoSection id="questions" title="Questions and answers">
-        <p>When you ask a question, BlindSight:</p>
+        <p>When you ask a question, Pythia:</p>
         <ol>
           <li>
             Refuses it if it plainly asks for raw records or an individual&apos;s details. Your payment stays valid
@@ -96,7 +96,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             Combines it with the vault&apos;s dataset into a prompt and sends it to NEAR AI Cloud, where the model
-            runs inside an attested hardware enclave. In enclave mode this happens inside BlindSight&apos;s own
+            runs inside an attested hardware enclave. In enclave mode this happens inside Pythia&apos;s own
             attested enclave, not on its web server.
           </li>
           <li>
@@ -110,7 +110,7 @@ export default function PrivacyPage() {
             for up to 10 minutes. The record holds keyed hashes of the question and of its words, and whether
             it looked like an extraction attempt. It is grouped by your account ID and the vault, and separately
             by a hash of your IP address and the vault. It never contains the question text. It is held in server
-            memory or in BlindSight&apos;s Redis database (Upstash), and the hashing key never leaves BlindSight&apos;s
+            memory or in Pythia&apos;s Redis database (Upstash), and the hashing key never leaves Pythia&apos;s
             servers.
           </li>
           <li>
@@ -144,16 +144,16 @@ export default function PrivacyPage() {
         </ul>
         <p>
           <strong>In enclave mode</strong>, your browser encrypts the dataset to a key that exists only inside
-          BlindSight&apos;s enclave, a confidential virtual machine (Intel TDX) on Phala Cloud. BlindSight&apos;s web
+          Pythia&apos;s enclave, a confidential virtual machine (Intel TDX) on Phala Cloud. Pythia&apos;s web
           server checks the enclave&apos;s hardware attestation before every use, stores only the encrypted file and
           never sees its contents. The enclave decrypts the dataset in memory only to answer a question. The answer
-          receipt says <strong>Vault data opened: only inside the BlindSight enclave</strong> when this applies,
+          receipt says <strong>Vault data opened: only inside the Pythia enclave</strong> when this applies,
           and the enclave&apos;s attestation is published at <code>/api/enclave</code>.
         </p>
         <p>
-          <strong>Otherwise</strong>, the dataset is encrypted with AES-256-GCM using a key held by BlindSight&apos;s
+          <strong>Otherwise</strong>, the dataset is encrypted with AES-256-GCM using a key held by Pythia&apos;s
           server, which decrypts it in memory to answer a question and may keep the prepared copy in memory for up
-          to 30 minutes. That server is not an enclave, so you are trusting BlindSight with the contents.
+          to 30 minutes. That server is not an enclave, so you are trusting Pythia with the contents.
         </p>
         <p>
           Either way, parts of the dataset are sent to the model as described above and answers are generated from
@@ -168,7 +168,7 @@ export default function PrivacyPage() {
       </InfoSection>
 
       <InfoSection id="browser" title="Data in your browser">
-        <p>The app stores a few things in your browser&apos;s local and session storage. They are not sent to BlindSight:</p>
+        <p>The app stores a few things in your browser&apos;s local and session storage. They are not sent to Pythia:</p>
         <ul>
           <li>Your wallet session, kept by the NEAR Wallet Selector so you stay connected.</li>
           <li>
@@ -192,7 +192,7 @@ export default function PrivacyPage() {
       </InfoSection>
 
       <InfoSection id="third-parties" title="Third parties">
-        <p>BlindSight relies on these services. Each handles data under its own privacy policy:</p>
+        <p>Pythia relies on these services. Each handles data under its own privacy policy:</p>
         <table>
           <thead>
             <tr>
@@ -216,7 +216,7 @@ export default function PrivacyPage() {
             <tr>
               <td>Phala Cloud (enclave mode)</td>
               <td>
-                Runs BlindSight&apos;s enclave, which receives encrypted datasets and questions. Their contents are
+                Runs Pythia&apos;s enclave, which receives encrypted datasets and questions. Their contents are
                 readable only inside the confidential VM.
               </td>
             </tr>
@@ -297,12 +297,12 @@ export default function PrivacyPage() {
             activity record keeps the vault&apos;s ID, title and its publish and unpublish entries.
           </li>
           <li>
-            BlindSight has no accounts and stores no profile. To get a copy of the activity-record entries for
+            Pythia has no accounts and stores no profile. To get a copy of the activity-record entries for
             your account, or to have them deleted, contact us below. On-chain transactions can&apos;t be deleted
             by anyone.
           </li>
         </ul>
-        <p>BlindSight is not directed at children under 13.</p>
+        <p>Pythia is not directed at children under 13.</p>
       </InfoSection>
 
       <InfoSection id="changes" title="Changes and contact">

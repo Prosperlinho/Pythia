@@ -1,10 +1,12 @@
-# BlindSight
+# Pythia
+
+> Formerly BlindSight. Renamed December 2026 as the project expands from NEAR to confidential ML on BNB Chain with Zama FHE.
 
 > Ask a question. Pay for the answer. Never hand over the dataset.
 
-BlindSight is a confidential data marketplace on NEAR testnet. Publishers list datasets in sealed
+Pythia is a confidential data marketplace on NEAR testnet. Publishers list datasets in sealed
 vaults. Buyers pay in NEAR to ask a question and get an AI answer, never the raw records. The AI
-runs in an attested hardware enclave on NEAR AI Cloud. BlindSight verifies that enclave on every
+runs in an attested hardware enclave on NEAR AI Cloud. Pythia verifies that enclave on every
 question, encrypts the question to it, and shows a signed privacy receipt with the answer.
 
 **Live app:** [https://blindsight-zeta.vercel.app/](https://blindsight-zeta.vercel.app/) ·
@@ -43,7 +45,7 @@ Hackathon write-up (Track 3, Privacy & Private AI): [HACKATHON.md](HACKATHON.md)
 | Query payment | One approval, two native NEAR transfers: the vault price to the publisher's payout account (or the treasury for sample vaults), plus a 0.01 NEAR platform fee to the treasury. |
 | Payment verification | The server fetches both finalized transactions from `https://rpc.testnet.fastnear.com`. It checks signer, receiver, amount, execution status and age before inference. |
 | Private inference | `deepseek/deepseek-v3.2` on NEAR AI Cloud, running in Intel TDX with NVIDIA GPU attestation. |
-| Enclave verification | On every question BlindSight checks the gateway and model TDX quotes against Intel's certificate chain, bound to a fresh nonce. |
+| Enclave verification | On every question Pythia checks the gateway and model TDX quotes against Intel's certificate chain, bound to a fresh nonce. |
 | Encrypted question | The prompt is sent with Oblivious HTTP (RFC 9458), encrypted to a key signed by the attested gateway, so it is unreadable outside the enclave. There is no plain-HTTPS fallback: if the enclave can't be verified or OHTTP fails, the prompt is not sent and the payment stays retryable. |
 | Signed answer | The enclave's ed25519 signature over the exact request and response bytes is verified against the attested key. |
 | Privacy receipt | Each answer shows **Verified private answer** with expandable details. |
@@ -55,7 +57,7 @@ Hackathon write-up (Track 3, Privacy & Private AI): [HACKATHON.md](HACKATHON.md)
 | Aggregate-only answers | Questions asking for raw records are refused before inference, the model is instructed to answer with aggregates, and answers that reproduce records, quote long passages, come back as tables or contain personal identifiers are withheld. A refused or withheld answer doesn't use up the payment. |
 | Anti-probing | Query history and pattern checks per account and per IP. Only keyed hashes of each question and its words are kept, never the question text. Shared across instances through Upstash Redis when configured. |
 | Replay protection | Used payments are claimed atomically in Upstash Redis (in-memory fallback without it), and each payment is tied to one question. Publishing fees are single-use, enforced by a unique database column. |
-| Enclave mode | Built, and on when `ENCLAVE_URL` is set (see [enclave/README.md](enclave/README.md)). Datasets are sealed in the publisher's browser to a BlindSight enclave on Phala Cloud (Intel TDX), whose attestation, code hash and response signatures the server verifies. The web server never sees dataset plaintext. |
+| Enclave mode | Built, and on when `ENCLAVE_URL` is set (see [enclave/README.md](enclave/README.md)). Datasets are sealed in the publisher's browser to a Pythia enclave on Phala Cloud (Intel TDX), whose attestation, code hash and response signatures the server verifies. The web server never sees dataset plaintext. |
 
 There are no mock balances, fake transaction hashes or fabricated attestation tokens. If testnet
 NEAR is needed, use the [NEAR testnet faucet](https://near-faucet.io/).
@@ -65,7 +67,7 @@ NEAR is needed, use the [NEAR testnet faucet](https://near-faucet.io/).
 ## How a paid question works
 
 ```text
-Buyer browser                   BlindSight server                    External
+Buyer browser                   Pythia server                    External
 ─────────────                   ─────────────────                    ────────
 1. Pick a vault, ask
 2. Wallet approves price +
@@ -167,7 +169,7 @@ Open [http://localhost:3000](http://localhost:3000).
 | `SUPABASE_ANON_KEY` | For publishing | Used only server-side. |
 | `PUBLISHED_VAULT_ENCRYPTION_KEY` | Direct mode publishing | Stable 32-byte hex key for AES-256-GCM. Back it up: changing it makes existing uploads unreadable. Not needed once all vaults are in the enclave. |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Recommended | Upstash Redis for shared replay protection and rate limits. Added automatically by Vercel's Upstash integration. `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` also work. |
-| `ENCLAVE_URL` | Enclave mode | URL of the BlindSight enclave on Phala Cloud. Setting it turns enclave mode on. |
+| `ENCLAVE_URL` | Enclave mode | URL of the Pythia enclave on Phala Cloud. Setting it turns enclave mode on. |
 | `ENCLAVE_API_TOKEN` | Enclave mode | Shared secret for calls to the enclave (32+ characters). |
 | `ENCLAVE_COMPOSE_HASH` | Enclave mode | Pinned code hash of the enclave build. The server refuses any other build. |
 | `ENCLAVE_APP_ID` | Optional | Also pin the Phala app ID. |
@@ -223,7 +225,7 @@ lib/
   answerGuard.ts             Aggregate-only checks for questions and answers
   sharedStore.ts             Upstash Redis (or memory) for payments and rate limits
   enclaveProtocol.ts         Sealed-dataset format, attestation binding, response signatures
-  enclaveClient.ts           Verifies the BlindSight enclave and its signed responses
+  enclaveClient.ts           Verifies the Pythia enclave and its signed responses
   sealBrowser.ts             Seals datasets to the enclave in the browser (WebCrypto)
   paymentVerification.ts     On-chain transfer verification
   platformFees.ts            Query and publishing fees
@@ -233,7 +235,7 @@ lib/
   vaultOwnership.ts, verifyVaultOwner.ts   NEP-413 unpublish proofs
   demoVaults.ts, demoVaultDatasets.ts      Sample vaults (datasets server-only)
   datasetQuality.ts          Dataset preparation and cache
-enclave/                     BlindSight enclave service for Phala Cloud (Dockerfile, compose, guide)
+enclave/                     Pythia enclave service for Phala Cloud (Dockerfile, compose, guide)
 scripts/migrate-vaults-to-enclave.mjs   Re-seals pre-enclave vaults to the enclave
 supabase/schema.sql          Tables, bucket, policies
 ```
@@ -262,7 +264,7 @@ supabase/schema.sql          Tables, bucket, policies
 - `privacy`, the receipt: `attested`, `encryptedToEnclave`, `responseSigned`, the TCB statuses,
   the GPU verdict, the attestation nonce, the signer key, and the request and response hashes
 - `enclave` (enclave mode only): the verified code hash, app ID, TCB status and signing key of the
-  BlindSight enclave that opened the dataset
+  Pythia enclave that opened the dataset
 
 Failures return `{ success: false, error, code }` with a 4xx or 5xx status.
 `QUESTION_NOT_AGGREGATE` and `ANSWER_WITHHELD` mean the aggregate-only checks applied; the payment
@@ -286,9 +288,9 @@ Any agent with a NEAR testnet key can use the same flow without a browser:
 
 ## Security and limitations
 
-- **Without enclave mode, BlindSight's server is not an enclave.** It decrypts published
+- **Without enclave mode, Pythia's server is not an enclave.** It decrypts published
   datasets in memory to build the prompt. The path to the model is attested, encrypted and
-  signed, but publishers must trust BlindSight's server with their data.
+  signed, but publishers must trust Pythia's server with their data.
 - **With enclave mode**, publishers trust Phala's OS image and key service instead, and the app
   owner's control over upgrades. The server checks the enclave's TDX quote, its RTMR3 log and a
   pinned code hash, but not MRTD/RTMR0-2 against Phala's OS measurements. Raw evidence is at

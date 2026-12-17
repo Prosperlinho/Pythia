@@ -1,4 +1,4 @@
-# BlindSight enclave image. Build from the repository root so the shared lib/
+# Pythia enclave image. Build from the repository root so the shared lib/
 # code (prompt, guard, NEAR AI attestation) is identical to the web server's:
 #   docker build -f enclave/Dockerfile -t blindsight-enclave .
 FROM node:22-alpine AS build

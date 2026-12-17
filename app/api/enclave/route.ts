@@ -2,7 +2,7 @@ import { connection, NextResponse } from "next/server";
 import { EnclaveError, getVerifiedEnclave, isEnclaveMode } from "@/lib/enclaveClient";
 
 /**
- * Public, verified identity of the BlindSight enclave.
+ * Public, verified identity of the Pythia enclave.
  *
  * Publishers' browsers use `sealPublicKey` to encrypt datasets so only the
  * enclave can read them. The raw attestation (TDX quote, event log,
@@ -31,7 +31,7 @@ export async function GET() {
       stage: error instanceof EnclaveError ? error.stage : "unknown",
     });
     return NextResponse.json(
-      { enabled: true, error: "The BlindSight enclave couldn't be verified right now. Try again in a moment.", code: "ENCLAVE_UNVERIFIED" },
+      { enabled: true, error: "The Pythia enclave couldn't be verified right now. Try again in a moment.", code: "ENCLAVE_UNVERIFIED" },
       { status: 503, headers: { "Cache-Control": "no-store" } },
     );
   }

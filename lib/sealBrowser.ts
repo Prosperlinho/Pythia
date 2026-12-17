@@ -1,6 +1,6 @@
 /**
- * Browser-side sealing of a dataset to the BlindSight enclave, so the
- * plaintext never reaches BlindSight's web server. Mirrors sealForEnclave in
+ * Browser-side sealing of a dataset to the Pythia enclave, so the
+ * plaintext never reaches Pythia's web server. Mirrors sealForEnclave in
  * lib/enclaveProtocol.ts using WebCrypto (X25519 is supported in current
  * Chrome, Edge, Firefox and Safari).
  */

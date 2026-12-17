@@ -31,7 +31,7 @@ function writeIntent(active: boolean) {
 }
 
 const NAV_LINKS = [
-  { href: "#why", label: "Why BlindSight" },
+  { href: "#why", label: "Why Pythia" },
   { href: "#how-it-works", label: "How it works" },
   { href: "#data-owners", label: "Owners" },
   { href: "#buyers-agents", label: "Buyers" },
@@ -122,9 +122,9 @@ export default function LandingPage() {
     <div className="relative min-h-screen overflow-x-clip text-slate-100">
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0B1120]/80 shadow-[0_1px_0_rgb(255_255_255/0.03),0_8px_24px_-12px_rgb(0_0_0/0.6)] backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5 sm:px-6">
-          <a href="#top" className="flex items-center gap-2" aria-label="BlindSight home">
+          <a href="#top" className="flex items-center gap-2" aria-label="Pythia home">
             <Image src="/logo-mark.png" alt="" width={32} height={32} className="size-8 object-contain" priority />
-            <span className="text-sm font-semibold tracking-[0.08em] text-white">BlindSight</span>
+            <span className="text-sm font-semibold tracking-[0.08em] text-white">Pythia</span>
           </a>
 
           <nav aria-label="Page sections" className="ml-auto hidden md:block">

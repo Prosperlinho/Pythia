@@ -23,9 +23,9 @@ export default function InfoPage({
     <div className="relative min-h-screen overflow-x-clip text-slate-100">
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0B1120]/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5 sm:px-6">
-          <Link href="/" className="flex items-center gap-2" aria-label="BlindSight home">
+          <Link href="/" className="flex items-center gap-2" aria-label="Pythia home">
             <Image src="/logo-mark.png" alt="" width={32} height={32} className="size-8 object-contain" priority />
-            <span className="text-sm font-semibold tracking-[0.08em] text-white">BlindSight</span>
+            <span className="text-sm font-semibold tracking-[0.08em] text-white">Pythia</span>
           </Link>
           <nav aria-label="Site" className="ml-auto">
             <ul className="flex items-center gap-1 text-xs text-slate-400">

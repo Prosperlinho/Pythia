@@ -1,5 +1,5 @@
 /**
- * Wire protocol between publishers, the Next.js server and the BlindSight
+ * Wire protocol between publishers, the Next.js server and the Pythia
  * enclave (a Phala Cloud confidential VM).
  *
  * Sealed dataset (stored in Supabase, version 2):

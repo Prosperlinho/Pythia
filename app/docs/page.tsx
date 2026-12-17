@@ -3,8 +3,8 @@ import Link from "next/link";
 import InfoPage, { InfoSection } from "@/components/InfoPage";
 
 export const metadata: Metadata = {
-  title: "Docs | BlindSight",
-  description: "How to buy answers from, and publish, confidential data vaults on BlindSight.",
+  title: "Docs | Pythia",
+  description: "How to buy answers from, and publish, confidential data vaults on Pythia.",
 };
 
 const SECTIONS = [
@@ -26,11 +26,11 @@ export default function DocsPage() {
   return (
     <InfoPage
       eyebrow="Documentation"
-      title="Using BlindSight"
+      title="Using Pythia"
       sections={SECTIONS}
       intro={
         <p>
-          BlindSight sells answers about a dataset, never the dataset itself. This guide covers buying an
+          Pythia sells answers about a dataset, never the dataset itself. This guide covers buying an
           answer, reading the privacy receipt, publishing your own vault and calling the API from an agent.
           Everything runs on <strong className="text-white">NEAR testnet</strong>.
         </p>
@@ -50,7 +50,7 @@ export default function DocsPage() {
         </ul>
         <p>
           The model (DeepSeek V3.2) runs inside an attested Intel TDX enclave on NEAR AI Cloud. On every
-          question BlindSight checks the enclave&apos;s attestation, encrypts the question to the enclave, and
+          question Pythia checks the enclave&apos;s attestation, encrypts the question to the enclave, and
           verifies the enclave&apos;s signature on the answer.
         </p>
       </InfoSection>
@@ -88,7 +88,7 @@ export default function DocsPage() {
             approval signs both transfers.
           </li>
           <li>
-            BlindSight confirms both transactions on chain, then runs the question in the enclave. The answer
+            Pythia confirms both transactions on chain, then runs the question in the enclave. The answer
             appears with a link to each transaction on NEARBlocks.
           </li>
         </ol>
@@ -105,7 +105,7 @@ export default function DocsPage() {
 
       <InfoSection id="aggregate-only" title="Aggregate-only answers">
         <p>
-          BlindSight sells insights, not records. Ask for totals, averages, ranges, rankings, trends and
+          Pythia sells insights, not records. Ask for totals, averages, ranges, rankings, trends and
           comparisons between groups. An answer may name a group, period or finding and cite a few figures to
           support it.
         </p>
@@ -159,8 +159,8 @@ export default function DocsPage() {
             <tr>
               <td>Vault data opened</td>
               <td>
-                In enclave mode: <em>only inside the BlindSight enclave</em>, with the measured hash of the code it
-                runs. Otherwise: on BlindSight&apos;s server.
+                In enclave mode: <em>only inside the Pythia enclave</em>, with the measured hash of the code it
+                runs. Otherwise: on Pythia&apos;s server.
               </td>
             </tr>
             <tr>
@@ -194,7 +194,7 @@ export default function DocsPage() {
 
       <InfoSection id="enclave-mode" title="Enclave mode">
         <p>
-          In enclave mode, BlindSight&apos;s own web server never sees a published dataset. A small BlindSight
+          In enclave mode, Pythia&apos;s own web server never sees a published dataset. A small Pythia
           service runs in a confidential virtual machine (Intel TDX) on Phala Cloud, and it is the only place
           datasets are decrypted.
         </p>
@@ -204,8 +204,8 @@ export default function DocsPage() {
             quote that binds those keys to the exact code it runs.
           </li>
           <li>
-            BlindSight&apos;s server verifies that quote with a fresh nonce against Intel&apos;s certificate chain,
-            replays its measurement log, and checks that the code hash matches the published BlindSight build.
+            Pythia&apos;s server verifies that quote with a fresh nonce against Intel&apos;s certificate chain,
+            replays its measurement log, and checks that the code hash matches the published Pythia build.
           </li>
           <li>
             When you publish, your browser encrypts the dataset to the verified enclave key (X25519 and
@@ -247,7 +247,7 @@ export default function DocsPage() {
           step.
         </p>
         <p>
-          <strong>Use synthetic or non-sensitive data.</strong> Outside enclave mode, BlindSight&apos;s own server
+          <strong>Use synthetic or non-sensitive data.</strong> Outside enclave mode, Pythia&apos;s own server
           decrypts the dataset in memory to build the prompt, so you are trusting that server with it. See{" "}
           <a href="#limits">Limits</a>.
         </p>
@@ -274,17 +274,17 @@ export default function DocsPage() {
             <tr>
               <td>Question</td>
               <td>Set by the publisher</td>
-              <td>The publisher&apos;s payout account. Sample vaults pay their own payout account, or the BlindSight treasury</td>
+              <td>The publisher&apos;s payout account. Sample vaults pay their own payout account, or the Pythia treasury</td>
             </tr>
             <tr>
               <td>Platform fee, per question</td>
               <td>0.01 NEAR</td>
-              <td>BlindSight treasury</td>
+              <td>Pythia treasury</td>
             </tr>
             <tr>
               <td>Publishing fee, one time</td>
               <td>0.05 NEAR</td>
-              <td>BlindSight treasury</td>
+              <td>Pythia treasury</td>
             </tr>
           </tbody>
         </table>
@@ -313,7 +313,7 @@ export default function DocsPage() {
           <code>payment</code> (the verified transfers) and <code>privacy</code> (the receipt fields:{" "}
           <code>attested</code>, <code>encryptedToEnclave</code>, <code>responseSigned</code>, TCB statuses, GPU
           verdict, nonce, signer key and hashes). In enclave mode it also contains <code>enclave</code>: the
-          verified code hash, app ID, TCB status and signing key of the BlindSight enclave. Errors return{" "}
+          verified code hash, app ID, TCB status and signing key of the Pythia enclave. Errors return{" "}
           <code>{`{ success: false, error, code }`}</code> with a 4xx or 5xx status.
         </p>
         <h3>Other endpoints</h3>
@@ -350,7 +350,7 @@ export default function DocsPage() {
       <InfoSection id="limits" title="Limits">
         <ul>
           <li>
-            <strong>Outside enclave mode, BlindSight&apos;s server is not an enclave.</strong> The path to the model
+            <strong>Outside enclave mode, Pythia&apos;s server is not an enclave.</strong> The path to the model
             is attested, encrypted and signed, but the server decrypts published datasets in memory to build the
             prompt.
           </li>
@@ -388,7 +388,7 @@ export default function DocsPage() {
           You hit the anti-probing limit for that vault. Wait about 10 minutes, and ask broader questions
           rather than many narrow variations of one.
         </p>
-        <h3>&ldquo;BlindSight only answers with aggregate insights&rdquo; or &ldquo;the answer was withheld&rdquo;</h3>
+        <h3>&ldquo;Pythia only answers with aggregate insights&rdquo; or &ldquo;the answer was withheld&rdquo;</h3>
         <p>
           The question asked for raw records, or the answer repeated too much of the data. You weren&apos;t charged
           for it. Rephrase as a total, average, trend or comparison and choose <strong>Ask edited question</strong>.
@@ -400,7 +400,7 @@ export default function DocsPage() {
         </p>
         <h3>&ldquo;The private AI enclave couldn&apos;t be verified&rdquo;</h3>
         <p>
-          BlindSight refuses to send your question unless it can go encrypted to a verified enclave. This
+          Pythia refuses to send your question unless it can go encrypted to a verified enclave. This
           usually clears up within a minute, because verification keeps running in the background. Try again
           with the same payment.
         </p>

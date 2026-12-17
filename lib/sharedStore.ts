@@ -8,7 +8,7 @@ import { createHmac, randomBytes } from "node:crypto";
  * KV_REST_API_URL / KV_REST_API_TOKEN, or UPSTASH_REDIS_REST_URL / _TOKEN),
  * every server instance sees the same used payments and query history, and
  * both survive cold starts. Without it, state falls back to this instance's
- * memory, which is what BlindSight did before.
+ * memory, which is what Pythia did before.
  *
  * Talks to Upstash's REST API with fetch, so there is no client dependency.
  */

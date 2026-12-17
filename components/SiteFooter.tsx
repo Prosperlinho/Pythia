@@ -14,7 +14,7 @@ export default function SiteFooter({ className = "max-w-6xl" }: { className?: st
     >
       <span className="flex items-center gap-2">
         <Image src="/logo-mark.png" alt="" width={18} height={18} className="size-[18px] object-contain opacity-80" />
-        BlindSight · Confidential data marketplace
+        Pythia · Confidential data marketplace
       </span>
       <nav aria-label="Footer" className="ml-auto">
         <ul className="flex items-center gap-4">

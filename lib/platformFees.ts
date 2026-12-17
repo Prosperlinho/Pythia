@@ -1,5 +1,5 @@
 /**
- * BlindSight platform fees.
+ * Pythia platform fees.
  *
  * - Query fee: paid by the buyer on top of the vault's price, per question.
  * - Publishing fee: paid once by the publisher when a vault goes live.
@@ -20,7 +20,7 @@ function isValidAccountId(accountId: string) {
   return /^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$/.test(accountId) && !/[._-]{2}/.test(accountId);
 }
 
-/** Account that receives platform fees. Defaults to the BlindSight treasury. */
+/** Account that receives platform fees. Defaults to the Pythia treasury. */
 export function getPlatformTreasury(): string {
   const configured = process.env.NEXT_PUBLIC_BLINDSIGHT_PLATFORM_TREASURY?.trim() ?? "";
   return isValidAccountId(configured) ? configured : getTreasuryAccount();

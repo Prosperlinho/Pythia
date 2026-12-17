@@ -6,7 +6,7 @@
  * the "private" sample rows are never shipped to the browser bundle.
  *
  * Sample listings are labelled as samples. Each one's question price goes to
- * the account in SAMPLE_PAYOUTS, or to the BlindSight treasury when none is
+ * the account in SAMPLE_PAYOUTS, or to the Pythia treasury when none is
  * set. The 0.01 NEAR platform fee always goes to the treasury.
  */
 
@@ -32,7 +32,7 @@ export type MarketplaceVault = {
   category: string;
   /**
    * Real NEAR account that would receive publisher payouts. Sample listings
-   * use the BlindSight treasury because their publishers are fictional.
+   * use the Pythia treasury because their publishers are fictional.
    */
   seller: string;
   priceNear: string;

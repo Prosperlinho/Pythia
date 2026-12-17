@@ -1,5 +1,5 @@
 /**
- * Shared payment configuration for the BlindSight demo.
+ * Shared payment configuration for the Pythia demo.
  *
  * The query fee is a real native NEAR transfer on testnet. It is sent to a
  * single treasury account that the server can verify through the public NEAR

@@ -9,7 +9,7 @@ import {
 } from "@/lib/enclaveProtocol";
 
 /**
- * Talks to the BlindSight enclave on Phala Cloud.
+ * Talks to the Pythia enclave on Phala Cloud.
  *
  * Enclave mode is on when ENCLAVE_URL is set. Before trusting the enclave the
  * server checks, with a fresh nonce:
@@ -20,7 +20,7 @@ import {
  * 3. replaying the RTMR3 event log (recomputing every event digest) gives the
  *    quote's RTMR3, so the log is genuine;
  * 4. the log's compose-hash equals ENCLAVE_COMPOSE_HASH, i.e. the enclave runs
- *    exactly the published BlindSight code (and app-id equals ENCLAVE_APP_ID
+ *    exactly the published Pythia code (and app-id equals ENCLAVE_APP_ID
  *    when that is set).
  * Every enclave response must carry a valid signature from the attested key.
  *
@@ -60,7 +60,7 @@ function enclaveConfig(): EnclaveConfig | null {
   return { url, token, composeHash, appId };
 }
 
-/** True when datasets are decrypted only inside the BlindSight enclave. */
+/** True when datasets are decrypted only inside the Pythia enclave. */
 export function isEnclaveMode() {
   return Boolean(process.env.ENCLAVE_URL?.trim());
 }
@@ -172,7 +172,7 @@ async function verifyEnclave(config: EnclaveConfig): Promise<VerifiedEnclave> {
   const events = replayRuntimeLog(attestation.eventLog ?? "", Buffer.from(report.rtMr3));
   const composeHash = events.get("compose-hash") ?? "";
   if (composeHash !== config.composeHash) {
-    throw new EnclaveError("compose-hash", "Enclave is not running the pinned BlindSight build.");
+    throw new EnclaveError("compose-hash", "Enclave is not running the pinned Pythia build.");
   }
   if (attestation.appCompose
     && createHash("sha256").update(attestation.appCompose).digest("hex") !== composeHash) {

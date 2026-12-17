@@ -76,7 +76,7 @@ function toQueryError(status: number, code?: string, serverMessage?: string): Qu
   // broader question with it. The server explains what was refused.
   if (code === "QUESTION_NOT_AGGREGATE" || code === "ANSWER_WITHHELD") {
     return new QueryError(
-      `${serverMessage ?? "BlindSight only answers with aggregate insights."} Edit your question above, then use your existing payment.`,
+      `${serverMessage ?? "Pythia only answers with aggregate insights."} Edit your question above, then use your existing payment.`,
       true,
       true,
     );
@@ -703,7 +703,7 @@ export default function QueryVault({
 
   /**
    * Enclave mode: encrypts the dataset in this browser to the attested
-   * BlindSight enclave, then has the enclave check it. Returns null in direct
+   * Pythia enclave, then has the enclave check it. Returns null in direct
    * mode, or false (after notifying) if the dataset can't be published.
    */
   async function sealDatasetForEnclave(dataset: string): Promise<BrowserSealedDataset | null | false> {
@@ -712,7 +712,7 @@ export default function QueryVault({
       const enclave = await enclaveResponse.json() as { enabled?: boolean; sealPublicKey?: string; error?: string };
       if (!enclave.enabled) return null;
       if (!enclaveResponse.ok || !enclave.sealPublicKey) {
-        setNotification(enclave.error ?? "The BlindSight enclave couldn't be verified right now. Try again in a moment.");
+        setNotification(enclave.error ?? "The Pythia enclave couldn't be verified right now. Try again in a moment.");
         return false;
       }
       const sealed = await sealForEnclaveInBrowser(dataset, enclave.sealPublicKey);
@@ -783,7 +783,7 @@ export default function QueryVault({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title,
-          description: draftDescription.trim() || "Published through BlindSight.",
+          description: draftDescription.trim() || "Published through Pythia.",
           priceNear: normalizePrice(draftPrice),
           publisherAddress,
           payoutAddress: seller,
@@ -1207,7 +1207,7 @@ export default function QueryVault({
                   <p className="mt-0.5 text-xs leading-5 text-slate-400">
                     {hasPaidPublishFee
                       ? "Already paid. Finish publishing at no extra cost."
-                      : "One-time, paid to BlindSight when your vault goes live."}
+                      : "One-time, paid to Pythia when your vault goes live."}
                   </p>
                 </div>
                 <span className="shrink-0 text-sm font-medium text-white">{PUBLISH_FEE_NEAR} NEAR</span>

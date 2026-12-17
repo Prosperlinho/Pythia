@@ -8,7 +8,7 @@ import {
 /**
  * Server-side verification of a real NEAR testnet query payment.
  *
- * The client signs a native NEAR transfer to the BlindSight treasury account.
+ * The client signs a native NEAR transfer to the Pythia treasury account.
  * The server then fetches the finalized transaction from the public NEAR RPC
  * and checks the signer, receiver, transfer amount, and execution status before
  * any inference runs. Nothing here trusts data supplied by the client except
@@ -283,7 +283,7 @@ export async function verifyNearTransfer(
   const receiver = String(transaction.receiver_id ?? "");
   if (receiver !== expectedReceiver) {
     throw new PaymentVerificationError(
-      `This payment was sent to ${receiver || "an unknown account"}, not the BlindSight treasury.`,
+      `This payment was sent to ${receiver || "an unknown account"}, not the Pythia treasury.`,
       "WRONG_RECEIVER",
       402,
     );

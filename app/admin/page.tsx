@@ -238,7 +238,7 @@ export default function AdminPage() {
     return (
       <main className="flex flex-1 items-center justify-center px-4 py-16">
         <form onSubmit={signIn} className="w-full max-w-sm rounded-2xl border border-white/10 bg-white/[0.03] p-6">
-          <h1 className="text-lg font-semibold text-white">BlindSight admin</h1>
+          <h1 className="text-lg font-semibold text-white">Pythia admin</h1>
           <p className="mt-1 text-sm text-slate-400">Uploads and on-chain payments across the platform.</p>
           <label className="mt-5 block text-xs text-slate-400" htmlFor="admin-password">Admin password</label>
           <input

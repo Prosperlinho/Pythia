@@ -5,10 +5,10 @@ import { parseWalletCallback, WALLET_CALLBACK_SOURCE } from "@/lib/walletSignMes
 
 /**
  * Landing page for wallets that answer a sign-message request by redirecting
- * their popup here. It hands the result back to the BlindSight tab and closes.
+ * their popup here. It hands the result back to the Pythia tab and closes.
  */
 export default function WalletCallbackPage() {
-  const [status, setStatus] = useState("Returning to BlindSight…");
+  const [status, setStatus] = useState("Returning to Pythia…");
 
   useEffect(() => {
     const { signed, error } = parseWalletCallback(new URL(window.location.href));
@@ -22,7 +22,7 @@ export default function WalletCallbackPage() {
       window.setTimeout(() => window.close(), 300);
       return;
     }
-    const id = window.setTimeout(() => setStatus("You can close this window and return to BlindSight."), 0);
+    const id = window.setTimeout(() => setStatus("You can close this window and return to Pythia."), 0);
     return () => window.clearTimeout(id);
   }, []);
 

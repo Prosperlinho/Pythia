@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * One-time migration: re-seals published vaults that were encrypted with the
- * server-side key (version 1) to the BlindSight enclave (version 2), so the
+ * server-side key (version 1) to the Pythia enclave (version 2), so the
  * web server no longer needs PUBLISHED_VAULT_ENCRYPTION_KEY.
  *
  * Run it on a trusted machine after the enclave is deployed and enclave mode

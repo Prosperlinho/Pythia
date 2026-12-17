@@ -194,7 +194,7 @@ export default function LandingIntro(props: LandingIntroProps) {
             </Reveal>
             <Reveal once delay={160}>
               <p className="mt-5 max-w-xl text-base leading-7 text-slate-400 sm:text-lg sm:leading-8">
-                BlindSight is a marketplace of private data vaults. Owners set a price per question, buyers pay in NEAR
+                Pythia is a marketplace of private data vaults. Owners set a price per question, buyers pay in NEAR
                 and get an answer, and the source files never leave the vault.
               </p>
             </Reveal>
@@ -211,7 +211,7 @@ export default function LandingIntro(props: LandingIntroProps) {
       </section>
 
       <section id="why" aria-labelledby="why-title" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6 sm:py-20">
-        <SectionHeading id="why" label="Why BlindSight">
+        <SectionHeading id="why" label="Why Pythia">
           A marketplace where the data stays private.
         </SectionHeading>
 
@@ -306,7 +306,7 @@ export default function LandingIntro(props: LandingIntroProps) {
               Your data. Your price. Your vault.
             </h2>
             <p className="mx-auto mt-4 max-w-lg text-sm leading-6 text-slate-400 sm:text-base">
-              Explore private vaults or deploy your own in the BlindSight marketplace.
+              Explore private vaults or deploy your own in the Pythia marketplace.
             </p>
             <OpenMarketplaceButton {...buttonProps} className="mt-8" />
             <p className="mt-3 text-xs text-slate-500">{ctaHint}</p>

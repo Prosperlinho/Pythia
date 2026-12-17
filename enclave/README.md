@@ -1,8 +1,8 @@
-# BlindSight enclave
+# Pythia enclave
 
 The enclave is the only place a published dataset is ever decrypted. It runs on
 [Phala Cloud](https://cloud.phala.network) inside an Intel TDX confidential VM
-(dstack). The BlindSight web server on Vercel never sees dataset plaintext once
+(dstack). The Pythia web server on Vercel never sees dataset plaintext once
 enclave mode is on.
 
 ## How it works

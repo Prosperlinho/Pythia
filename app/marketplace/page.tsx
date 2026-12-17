@@ -247,9 +247,9 @@ export default function MarketplacePage() {
     <div className="relative min-h-screen overflow-x-clip text-slate-100">
       <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-950/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5" aria-label="BlindSight home">
+          <Link href="/" className="flex items-center gap-2.5" aria-label="Pythia home">
             <Image src="/logo-mark.png" alt="" width={32} height={32} className="size-8 object-contain" priority />
-            <span className="text-sm font-semibold text-white">BlindSight</span>
+            <span className="text-sm font-semibold text-white">Pythia</span>
           </Link>
 
           <nav aria-label="Marketplace" className="order-3 w-full sm:order-2 sm:ml-6 sm:w-auto">

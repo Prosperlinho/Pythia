@@ -537,7 +537,7 @@ function successResponse({
     // the enclave's signature over this exact question and answer.
     privacy,
     // Enclave mode: proof the dataset was opened only inside the attested
-    // BlindSight enclave (null in direct mode).
+    // Pythia enclave (null in direct mode).
     enclave,
     answerReceipt,
   });
@@ -1039,7 +1039,7 @@ export async function POST(req: NextRequest) {
         console.error("[Query] Data enclave unavailable.", { stage: err.stage, totalMs: Date.now() - requestStartedAt });
         return errorResponse(
           503,
-          "BlindSight's data enclave couldn't be verified, so your question wasn't sent. Your payment is confirmed; retry in a moment.",
+          "Pythia's data enclave couldn't be verified, so your question wasn't sent. Your payment is confirmed; retry in a moment.",
           { code: "ENCLAVE_UNAVAILABLE", paymentVerified: true, payment },
         );
       }

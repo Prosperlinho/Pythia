@@ -32,7 +32,7 @@ export async function initializeWalletSelector(): Promise<WalletSelector | null>
   if (!modalInstance) {
     modalInstance = setupModal(selector, {
       theme: "dark",
-      description: "Connect your NEAR wallet to continue on BlindSight.",
+      description: "Connect your NEAR wallet to continue on Pythia.",
     });
   }
 

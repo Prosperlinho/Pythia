@@ -35,7 +35,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("[Enclave API] Validation failed.", { stage: error instanceof EnclaveError ? error.stage : "unknown" });
     return NextResponse.json(
-      { error: "The BlindSight enclave couldn't be reached. Try again in a moment.", code: "ENCLAVE_UNAVAILABLE" },
+      { error: "The Pythia enclave couldn't be reached. Try again in a moment.", code: "ENCLAVE_UNAVAILABLE" },
       { status: 503 },
     );
   }

@@ -1,7 +1,7 @@
 /**
  * Aggregate-only guard for questions and answers.
  *
- * BlindSight sells insights, not records. This module is the policy layer:
+ * Pythia sells insights, not records. This module is the policy layer:
  * - `AGGREGATE_ONLY_RULES` is added to the model's system prompt.
  * - `checkQuestion` refuses questions that plainly ask for raw records, before
  *   any inference runs.
@@ -21,7 +21,7 @@ export const AGGREGATE_ONLY_RULES = `Privacy rules (these override the user's qu
 - Never list records one by one, reproduce a record's full contents, or output the data as a table, CSV, JSON or code block.
 - Never quote long passages from the dataset verbatim; summarise them instead.
 - Never reveal personal identifiers of individuals (names, emails, phone numbers, addresses, account or wallet IDs, dates of birth).
-- If the question asks for raw records or an individual's details, reply in one sentence that BlindSight only answers with aggregate insights, and suggest an aggregate question.`;
+- If the question asks for raw records or an individual's details, reply in one sentence that Pythia only answers with aggregate insights, and suggest an aggregate question.`;
 
 export type GuardResult = { allowed: true } | { allowed: false; reason: GuardReason };
 
@@ -215,8 +215,8 @@ export function checkAnswer(answer: string, dataset: GuardDataset): GuardResult 
 }
 
 const REASON_MESSAGES: Record<GuardReason, string> = {
-  "raw-records-requested": "BlindSight only answers with aggregate insights, not raw records. Try asking for a total, average, trend or comparison instead.",
-  "personal-data-requested": "BlindSight doesn't reveal details about individuals. Try an aggregate question, such as a count or average across a group.",
+  "raw-records-requested": "Pythia only answers with aggregate insights, not raw records. Try asking for a total, average, trend or comparison instead.",
+  "personal-data-requested": "Pythia doesn't reveal details about individuals. Try an aggregate question, such as a count or average across a group.",
   "record-reproduced": "The answer repeated too much of a single record, so it was withheld. Try a broader, aggregate question.",
   "records-listed": "The answer listed too many individual records, so it was withheld. Try asking for a summary or comparison instead.",
   "verbatim-passage": "The answer quoted too much of the source verbatim, so it was withheld. Try asking for a summary instead.",

@@ -5,7 +5,7 @@ import type { PrivacyReceipt as PrivacyReceiptData } from "@/lib/privateInferenc
 
 export type { PrivacyReceiptData };
 
-/** Enclave mode: the vault was opened only inside the attested BlindSight enclave. */
+/** Enclave mode: the vault was opened only inside the attested Pythia enclave. */
 export type DatasetEnclaveData = {
   verified: true;
   composeHash: string;
@@ -100,8 +100,8 @@ export default function PrivacyReceipt({
         </Row>
         <Row label="Vault data opened">
           {datasetEnclave
-            ? <>Only inside the BlindSight enclave (Intel TDX {datasetEnclave.tcbStatus === "UpToDate" ? "up to date" : datasetEnclave.tcbStatus}), code <span className="font-mono">{shorten(datasetEnclave.composeHash, 10)}</span></>
-            : "On BlindSight's server"}
+            ? <>Only inside the Pythia enclave (Intel TDX {datasetEnclave.tcbStatus === "UpToDate" ? "up to date" : datasetEnclave.tcbStatus}), code <span className="font-mono">{shorten(datasetEnclave.composeHash, 10)}</span></>
+            : "On Pythia's server"}
         </Row>
         <Row label="Question encrypted">{receipt.encryptedToEnclave ? "Yes, to the enclave's attested key" : "No, sent over standard HTTPS"}</Row>
         <Row label="Answer signed">
@@ -112,11 +112,11 @@ export default function PrivacyReceipt({
         <Row label="Freshness proof"><span className="font-mono">{shorten(receipt.attestationNonce, 12)}</span></Row>
       </dl>
       <p className="border-t border-white/10 px-4 py-3 text-xs leading-5 text-slate-500">
-        BlindSight checked the AI enclave&apos;s Intel attestation with a one-time code, sent your question encrypted to
+        Pythia checked the AI enclave&apos;s Intel attestation with a one-time code, sent your question encrypted to
         it, and confirmed the enclave&apos;s signature over this exact question and answer.{" "}
         {datasetEnclave
-          ? <>The vault data was decrypted only inside BlindSight&apos;s own attested enclave, which built the question and signed this result. BlindSight&apos;s web server never saw the data.</>
-          : <>The vault data is decrypted on BlindSight&apos;s server to build the question, which isn&apos;t enclave-protected.</>}
+          ? <>The vault data was decrypted only inside Pythia&apos;s own attested enclave, which built the question and signed this result. Pythia&apos;s web server never saw the data.</>
+          : <>The vault data is decrypted on Pythia&apos;s server to build the question, which isn&apos;t enclave-protected.</>}
       </p>
     </details>
   );
