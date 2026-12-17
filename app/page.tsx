@@ -35,6 +35,7 @@ const NAV_LINKS = [
   { href: "#how-it-works", label: "How it works" },
   { href: "#data-owners", label: "Owners" },
   { href: "#buyers-agents", label: "Buyers" },
+  { href: "/score", label: "Pythia Score" },
 ];
 
 // Show the back-to-top button once the visitor is this close to the bottom.

@@ -1,69 +1,145 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import { ethers } from "ethers";
 
 const CONTRACT = "0xCa56268d6784a992cBCFAdC201291bEd5038a862";
-const BSC_TESTNET = {
-  chainId: "0x61",
-  chainName: "BNB Smart Chain Testnet",
-  nativeCurrency: { name: "tBNB", symbol: "tBNB", decimals: 18 },
-  rpcUrls: ["https://bsc-testnet-dataseed.bnbchain.org"],
-  blockExplorerUrls: ["https://testnet.bscscan.com"],
-};
+const RPC = "https://bsc-testnet-dataseed.bnbchain.org";
 const ABI = [
   "function listVault(bytes32,bytes32,bytes32,bytes32,bytes,uint256) returns (uint256)",
   "function buyScore(uint256) payable returns (bytes32)",
   "function scores(uint256,address) view returns (bytes32)",
   "function vaults(uint256) view returns (address,bytes32,bytes32,bytes32,bytes32,uint256,bool)",
   "function nextVaultId() view returns (uint256)",
-  "event VaultListed(uint256 indexed vaultId, address indexed owner, uint256 priceWei)",
 ];
-
+const EMBEDDED_KEY = "pythia:embedded-wallet:v1";
+type Tab = "explorer" | "query" | "publish";
+type Vault = { id: number; owner: string; price: string; active: boolean };
 type Eth = { request: (a: { method: string; params?: unknown[] }) => Promise<unknown> };
 
 export default function ScorePage() {
+  const [tab, setTab] = useState<Tab>("explorer");
   const [account, setAccount] = useState("");
-  const [status, setStatus] = useState("Connect a wallet on BNB Smart Chain testnet to begin.");
+  const [mode, setMode] = useState<"none" | "external" | "embedded">("none");
+  const [balance, setBalance] = useState<string | null>(null);
+  const [walletOpen, setWalletOpen] = useState(false);
+  const [panel, setPanel] = useState<"fund" | "withdraw" | null>(null);
+  const [sendTo, setSendTo] = useState("");
+  const [sendAmt, setSendAmt] = useState("");
+  const [status, setStatus] = useState("Explore encrypted score vaults, or connect a wallet to publish and query.");
   const [busy, setBusy] = useState(false);
+  const [vaults, setVaults] = useState<Vault[]>([]);
   const [form, setForm] = useState({ income: "500000", debt: "100000", repayment: "800", tenure: "24", price: "0.001" });
   const [vaultId, setVaultId] = useState("0");
   const [score, setScore] = useState<string | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const eth = () => (window as unknown as { ethereum?: Eth }).ethereum;
+  const readProvider = () => new ethers.JsonRpcProvider(RPC);
 
-  async function connect() {
-    const e = eth();
-    if (!e) { setStatus("No wallet found. Install MetaMask or open in a wallet browser."); return; }
+  const loadVaults = useCallback(async () => {
     try {
-      await e.request({ method: "wallet_switchEthereumChain", params: [{ chainId: BSC_TESTNET.chainId }] });
+      const c = new ethers.Contract(CONTRACT, ABI, readProvider());
+      const next = Number(await c.nextVaultId());
+      const rows: Vault[] = [];
+      for (let i = 0; i < next; i++) {
+        const v = await c.vaults(i);
+        rows.push({ id: i, owner: v[0], price: ethers.formatEther(v[5]), active: v[6] });
+      }
+      setVaults(rows);
+    } catch { /* explorer stays empty until RPC responds */ }
+  }, []);
+
+  const loadBalance = useCallback(async (addr: string) => {
+    try { setBalance(ethers.formatEther(await readProvider().getBalance(addr))); }
+    catch { setBalance(null); }
+  }, []);
+
+  useEffect(() => { void loadVaults(); }, [loadVaults]);
+  useEffect(() => { if (account) void loadBalance(account); }, [account, loadBalance]);
+  useEffect(() => {
+    const saved = window.localStorage.getItem(EMBEDDED_KEY);
+    if (saved) {
+      try {
+        const w = new ethers.Wallet(saved);
+        setAccount(w.address); setMode("embedded");
+        setStatus("Embedded wallet restored from this browser.");
+      } catch { /* ignore corrupt key */ }
+    }
+  }, []);
+  useEffect(() => {
+    if (!walletOpen) return;
+    const close = (e: MouseEvent) => { if (menuRef.current && !menuRef.current.contains(e.target as Node)) setWalletOpen(false); };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [walletOpen]);
+
+  async function connectExternal() {
+    const e = eth();
+    if (!e) { setStatus("No external wallet found. Use the embedded wallet instead — no install needed."); return; }
+    try {
+      await e.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x61" }] });
     } catch {
-      await e.request({ method: "wallet_addEthereumChain", params: [BSC_TESTNET] });
+      await e.request({ method: "wallet_addEthereumChain", params: [{ chainId: "0x61", chainName: "BNB Smart Chain Testnet", nativeCurrency: { name: "tBNB", symbol: "tBNB", decimals: 18 }, rpcUrls: [RPC], blockExplorerUrls: ["https://testnet.bscscan.com"] }] });
     }
     const accounts = (await e.request({ method: "eth_requestAccounts" })) as string[];
-    setAccount(accounts[0]);
-    setStatus("Wallet connected. Your financial features will be encrypted in this browser before anything goes onchain.");
+    setAccount(accounts[0]); setMode("external");
+    setStatus("External wallet connected on BSC testnet.");
+  }
+
+  function createEmbedded() {
+    const w = ethers.Wallet.createRandom();
+    window.localStorage.setItem(EMBEDDED_KEY, w.privateKey);
+    setAccount(w.address); setMode("embedded");
+    setStatus("Embedded wallet created in this browser. Fund it from the faucet, then publish or query. Testnet only — never send real funds to it.");
+  }
+
+  function disconnect() {
+    if (mode === "embedded") window.localStorage.removeItem(EMBEDDED_KEY);
+    setAccount(""); setMode("none"); setBalance(null); setWalletOpen(false);
+    setStatus("Wallet disconnected.");
   }
 
   async function signerAndSdk() {
-    const e = eth()!;
-    const provider = new ethers.BrowserProvider(e as never);
-    const signer = await provider.getSigner();
+    let signer: ethers.Signer;
+    let ethereumArg: unknown;
+    if (mode === "embedded") {
+      const key = window.localStorage.getItem(EMBEDDED_KEY)!;
+      signer = new ethers.Wallet(key, readProvider());
+      ethereumArg = undefined;
+    } else {
+      const provider = new ethers.BrowserProvider(eth() as never);
+      signer = await provider.getSigner();
+      ethereumArg = eth();
+    }
     const [{ ZamaSDK }, { createConfig }, { bscTestnet }, { web }] = await Promise.all([
-      import("@zama-fhe/sdk"),
-      import("@zama-fhe/sdk/ethers"),
-      import("@zama-fhe/sdk/chains"),
-      import("@zama-fhe/sdk/web"),
+      import("@zama-fhe/sdk"), import("@zama-fhe/sdk/ethers"),
+      import("@zama-fhe/sdk/chains"), import("@zama-fhe/sdk/web"),
     ]);
     const config = createConfig({
       chains: [bscTestnet],
-      ethereum: e as never,
+      ...(mode === "embedded" ? { signer } : { ethereum: ethereumArg as never }),
       relayers: { [bscTestnet.id]: web() },
-    });
+    } as never);
     return { signer, sdk: new ZamaSDK(config), contract: new ethers.Contract(CONTRACT, ABI, signer) };
   }
 
-  async function listVault() {
+  async function withdraw() {
+    if (!ethers.isAddress(sendTo) || !(Number(sendAmt) > 0)) { setStatus("Enter a valid address and amount to withdraw."); return; }
+    setBusy(true);
+    try {
+      const { signer } = await signerAndSdk();
+      const tx = await signer.sendTransaction({ to: sendTo, value: ethers.parseEther(sendAmt) });
+      await tx.wait();
+      setStatus(`Withdrew ${sendAmt} tBNB to ${sendTo.slice(0, 10)}…`);
+      setSendAmt(""); void loadBalance(account);
+    } catch (err) { setStatus(`Withdraw failed: ${err instanceof Error ? err.message.slice(0, 180) : "unknown"}`); }
+    finally { setBusy(false); }
+  }
+
+  async function publish() {
     setBusy(true); setScore(null);
     try {
       const { signer, sdk, contract } = await signerAndSdk();
@@ -71,115 +147,186 @@ export default function ScorePage() {
       setStatus("Encrypting your features with Zama FHE…");
       const { encryptedValues, inputProof } = await sdk.encrypt({
         values: [
-          { value: BigInt(form.income), type: "euint64" },
-          { value: BigInt(form.debt), type: "euint64" },
-          { value: BigInt(form.repayment), type: "euint64" },
-          { value: BigInt(form.tenure), type: "euint64" },
+          { value: BigInt(form.income), type: "euint64" }, { value: BigInt(form.debt), type: "euint64" },
+          { value: BigInt(form.repayment), type: "euint64" }, { value: BigInt(form.tenure), type: "euint64" },
         ],
-        contractAddress: CONTRACT as `0x${string}`,
-        userAddress: user as `0x${string}`,
+        contractAddress: CONTRACT as `0x${string}`, userAddress: user as `0x${string}`,
       });
-      setStatus("Encrypted. Confirm the listing transaction…");
-      const tx = await contract.listVault(
-        encryptedValues[0], encryptedValues[1], encryptedValues[2], encryptedValues[3],
-        inputProof, ethers.parseEther(form.price));
-      const receipt = await tx.wait();
-      setStatus(`Vault listed on BSC testnet. Tx ${receipt.hash.slice(0, 18)}… Only ciphertexts are onchain.`);
-    } catch (err) {
-      setStatus(`Listing failed: ${err instanceof Error ? err.message.slice(0, 220) : "unknown error"}`);
-    } finally { setBusy(false); }
+      setStatus("Encrypted. Confirm the publish transaction…");
+      const tx = await contract.listVault(encryptedValues[0], encryptedValues[1], encryptedValues[2], encryptedValues[3], inputProof, ethers.parseEther(form.price));
+      await tx.wait();
+      setStatus("Vault published. Only ciphertexts are onchain.");
+      void loadVaults(); void loadBalance(account); setTab("explorer");
+    } catch (err) { setStatus(`Publish failed: ${err instanceof Error ? err.message.slice(0, 220) : "unknown"}`); }
+    finally { setBusy(false); }
   }
 
-  async function buyAndDecrypt() {
+  async function query() {
     setBusy(true); setScore(null);
     try {
       const { signer, sdk, contract } = await signerAndSdk();
       const user = await signer.getAddress();
       const v = await contract.vaults(BigInt(vaultId));
-      const price = v[5] as bigint;
-      setStatus(`Paying ${ethers.formatEther(price)} tBNB — the model runs on encrypted data…`);
-      const tx = await contract.buyScore(BigInt(vaultId), { value: price });
+      setStatus(`Paying ${ethers.formatEther(v[5])} tBNB — the model runs on encrypted data…`);
+      const tx = await contract.buyScore(BigInt(vaultId), { value: v[5] });
       await tx.wait();
       const handle = (await contract.scores(BigInt(vaultId), user)) as string;
-      setStatus("Score computed on ciphertexts. Decrypting with your wallet signature…");
-      const values = await sdk.decryption.decryptValues([
-        { encryptedValue: handle as `0x${string}`, contractAddress: CONTRACT as `0x${string}` },
-      ]);
+      setStatus("Score computed on ciphertexts. Decrypting for you only…");
+      const values = await sdk.decryption.decryptValues([{ encryptedValue: handle as `0x${string}`, contractAddress: CONTRACT as `0x${string}` }]);
       setScore(String(values[handle as `0x${string}`]));
-      setStatus("Done. You received the answer. The raw financial data was never revealed — not to you, not onchain.");
-    } catch (err) {
-      setStatus(`Purchase failed: ${err instanceof Error ? err.message.slice(0, 220) : "unknown error"}`);
-    } finally { setBusy(false); }
+      setStatus("Done. You got the answer; the raw data was never revealed.");
+      void loadBalance(account);
+    } catch (err) { setStatus(`Query failed: ${err instanceof Error ? err.message.slice(0, 220) : "unknown"}`); }
+    finally { setBusy(false); }
   }
 
+  const inputCls = "w-full rounded-xl border border-[#4a0e14] bg-black px-3.5 py-3 text-base text-[#f5ecec] outline-none focus:border-[#8e1b2f]";
+  const labelCls = "mb-1 block text-[13px] text-[#c9a9a9]";
   const field = (label: string, key: keyof typeof form, hint: string) => (
-    <label style={{ display: "block", marginBottom: 12 }}>
-      <span style={{ fontSize: 13, color: "#c9a9a9" }}>{label} <span style={{ color: "#8a6d6d" }}>· {hint}</span></span>
-      <input value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-        inputMode="decimal"
-        style={{ width: "100%", marginTop: 4, padding: "12px 14px", borderRadius: 12, border: "1px solid #4a0e14", background: "#0d0d0d", color: "#f5ecec", fontSize: 16 }} />
+    <label className="mb-3 block">
+      <span className={labelCls}>{label} <span className="text-[#8a6d6d]">· {hint}</span></span>
+      <input className={inputCls} value={form[key]} inputMode="decimal" onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
     </label>
   );
+  const TABS: { id: Tab; label: string }[] = [
+    { id: "explorer", label: "Vault Explorer" }, { id: "query", label: "Query" }, { id: "publish", label: "Publish" },
+  ];
 
   return (
-    <main style={{ minHeight: "100vh", background: "radial-gradient(1200px 600px at 50% -10%, #2a0a0e 0%, #050505 55%)", color: "#f5ecec", fontFamily: "Georgia, 'Times New Roman', serif", padding: "32px 16px 64px" }}>
-      <div style={{ maxWidth: 640, margin: "0 auto" }}>
-        <p style={{ letterSpacing: 4, fontSize: 12, color: "#c0392b", textAlign: "center", margin: 0 }}>ΠΥΘΙΑ · THE ORACLE</p>
-        <h1 style={{ textAlign: "center", fontSize: 44, margin: "10px 0 6px", fontWeight: 500 }}>Pythia Score</h1>
-        <p style={{ textAlign: "center", color: "#c9a9a9", fontSize: 17, lineHeight: 1.5, margin: "0 0 8px" }}>
-          Pay for the answer. Never hand over the dataset.<br />
-          Confidential ML on encrypted financial data — Zama FHE on BNB Chain.
+    <div className="relative min-h-screen overflow-x-clip bg-black text-[#f5ecec]">
+      <header className="sticky top-0 z-40 border-b border-[#4a0e14]/60 bg-black/85 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
+          <Link href="/" className="flex items-center gap-2.5" aria-label="Pythia home">
+            <Image src="/logo-mark.png" alt="" width={32} height={32} className="size-8 object-contain" priority />
+            <span className="text-sm font-semibold text-white">Pythia</span>
+          </Link>
+          <nav className="order-3 w-full sm:order-2 sm:ml-6 sm:w-auto" aria-label="Score">
+            <div role="tablist" className="grid grid-cols-3 gap-1 rounded-xl border border-[#4a0e14] bg-[#120608] p-1 sm:flex">
+              {TABS.map((t) => (
+                <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
+                  className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition ${tab === t.id ? "bg-[#6e1423] text-white" : "text-[#c9a9a9] hover:bg-white/5 hover:text-white"}`}>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </nav>
+          <div className="relative order-2 ml-auto sm:order-3" ref={menuRef}>
+            {account ? (
+              <button onClick={() => setWalletOpen(!walletOpen)}
+                className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-[#8e1b2f]/50 bg-[#6e1423]/20 px-3.5 text-xs font-semibold text-[#f5ecec]">
+                {mode === "embedded" ? "Embedded" : "Wallet"} {account.slice(0, 6)}…{account.slice(-4)}
+                <span className="text-[#c9a9a9]">{balance ? `${Number(balance).toFixed(4)} tBNB` : ""}</span> ▾
+              </button>
+            ) : (
+              <div className="flex gap-2">
+                <button onClick={createEmbedded} className="inline-flex min-h-9 items-center rounded-lg bg-[#6e1423] px-3.5 text-xs font-semibold text-white hover:bg-[#8e1b2f]">Create embedded wallet</button>
+                <button onClick={() => void connectExternal()} className="inline-flex min-h-9 items-center rounded-lg border border-[#8e1b2f]/50 px-3.5 text-xs font-semibold text-[#f5ecec] hover:bg-[#6e1423]/20">Connect wallet</button>
+              </div>
+            )}
+            {account && walletOpen && (
+              <div className="absolute right-0 top-full z-50 mt-2 w-80 rounded-2xl border border-[#4a0e14] bg-[#0d0507] p-4 shadow-2xl">
+                <p className="text-xs text-[#8a6d6d]">{mode === "embedded" ? "Embedded wallet (this browser)" : "External wallet"} · BSC testnet</p>
+                <p className="mt-1 break-all text-sm font-semibold">{account}</p>
+                <p className="mt-2 text-2xl font-semibold">{balance ? `${Number(balance).toFixed(5)} tBNB` : "Loading…"}</p>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <button onClick={() => setPanel(panel === "fund" ? null : "fund")} className="rounded-lg bg-[#6e1423] py-2.5 text-xs font-semibold text-white">Fund</button>
+                  <button onClick={() => setPanel(panel === "withdraw" ? null : "withdraw")} className="rounded-lg border border-[#8e1b2f]/60 py-2.5 text-xs font-semibold">Withdraw</button>
+                </div>
+                {panel === "fund" && (
+                  <div className="mt-3 text-xs leading-5 text-[#c9a9a9]">
+                    <p>Copy your address and claim free tBNB:</p>
+                    <button onClick={() => void navigator.clipboard.writeText(account)} className="mt-1 w-full break-all rounded-lg bg-black px-3 py-2 text-left text-[#f5ecec]">{account} ⧉</button>
+                    <a href="https://testnet.bnbchain.org/faucet-smart" target="_blank" rel="noreferrer" className="mt-2 inline-block font-semibold text-[#e0657a]">Open BNB testnet faucet →</a>
+                  </div>
+                )}
+                {panel === "withdraw" && (
+                  <div className="mt-3 space-y-2">
+                    <input className={inputCls} placeholder="Destination address 0x…" value={sendTo} onChange={(e) => setSendTo(e.target.value)} />
+                    <input className={inputCls} placeholder="Amount tBNB" inputMode="decimal" value={sendAmt} onChange={(e) => setSendAmt(e.target.value)} />
+                    <button disabled={busy} onClick={() => void withdraw()} className="w-full rounded-lg bg-[#6e1423] py-2.5 text-xs font-semibold text-white disabled:opacity-50">{busy ? "Sending…" : "Withdraw"}</button>
+                  </div>
+                )}
+                <button onClick={disconnect} className="mt-3 w-full rounded-lg border border-white/10 py-2.5 text-xs font-semibold text-[#c9a9a9]">Disconnect</button>
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6">
+        <p className="text-center text-xs tracking-[0.35em] text-[#e0657a]">ΠΥΘΙΑ · CONFIDENTIAL ML · BNB CHAIN × ZAMA FHE</p>
+        <h1 className="mt-2 text-center font-serif text-4xl">Pythia Score</h1>
+        <p className="mx-auto mt-2 max-w-xl text-center text-[15px] leading-6 text-[#c9a9a9]">
+          Pay for the answer. Never hand over the dataset. Credit scores computed on encrypted financial data.
         </p>
-        <p style={{ textAlign: "center", fontSize: 13, color: "#8a6d6d" }}>
-          Contract <a href={`https://testnet.bscscan.com/address/${CONTRACT}`} style={{ color: "#c0392b" }}>{CONTRACT.slice(0, 10)}…{CONTRACT.slice(-6)}</a> · BSC testnet
+        <p className="mt-2 text-center text-xs text-[#8a6d6d]">
+          <Link href="/" className="underline">Landing</Link> · <Link href="/marketplace" className="underline">Marketplace (NEAR)</Link> ·{" "}
+          <a className="underline" href={`https://testnet.bscscan.com/address/${CONTRACT}`} target="_blank" rel="noreferrer">Contract on BscScan</a>
         </p>
 
-        {!account ? (
-          <button onClick={connect} style={{ display: "block", margin: "28px auto", padding: "16px 34px", borderRadius: 999, border: "none", background: "linear-gradient(135deg,#c0392b,#6e1423)", color: "#0d0d0d", fontSize: 17, fontWeight: 700, cursor: "pointer" }}>
-            Connect wallet
-          </button>
-        ) : (
-          <p style={{ textAlign: "center", color: "#8fe3b0", fontSize: 14 }}>Connected {account.slice(0, 8)}…{account.slice(-6)}</p>
+        {tab === "explorer" && (
+          <section className="mt-8 rounded-2xl border border-[#4a0e14] bg-[#0d0507] p-5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold">Vault Explorer</h2>
+              <button onClick={() => void loadVaults()} className="text-xs font-semibold text-[#e0657a]">Refresh</button>
+            </div>
+            {vaults.length === 0 ? (
+              <p className="mt-4 text-sm text-[#c9a9a9]">No score vaults yet. Publish the first one — features stay encrypted, buyers pay per score.</p>
+            ) : (
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {vaults.map((v) => (
+                  <div key={v.id} className="rounded-xl border border-[#4a0e14]/70 bg-black p-4">
+                    <p className="font-semibold">Score Vault #{v.id} {v.active ? <span className="text-xs text-emerald-400">· active</span> : <span className="text-xs text-[#8a6d6d]">· inactive</span>}</p>
+                    <p className="mt-1 break-all text-xs text-[#8a6d6d]">Owner {v.owner}</p>
+                    <p className="mt-2 text-sm">{v.price} tBNB <span className="text-[#8a6d6d]">per score</span></p>
+                    <button onClick={() => { setVaultId(String(v.id)); setTab("query"); }} className="mt-3 w-full rounded-lg bg-[#6e1423] py-2.5 text-xs font-semibold text-white">Query this vault</button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
         )}
 
-        <section style={{ background: "rgba(13,13,13,.82)", border: "1px solid #4a0e14", borderRadius: 20, padding: 22, marginTop: 20 }}>
-          <h2 style={{ marginTop: 0, fontSize: 22, fontWeight: 500 }}>1 · List your encrypted vault</h2>
-          {field("Monthly income", "income", "scaled units")}
-          {field("Total debt", "debt", "scaled units")}
-          {field("Repayment history", "repayment", "0–1000")}
-          {field("History length", "tenure", "months")}
-          {field("Price per score", "price", "tBNB")}
-          <button disabled={!account || busy} onClick={listVault}
-            style={{ width: "100%", padding: 15, borderRadius: 999, border: "none", background: account && !busy ? "linear-gradient(135deg,#8e1b2f,#4a0e14)" : "#2a1215", color: "#fff", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>
-            {busy ? "Working…" : "Encrypt & list vault"}
-          </button>
-        </section>
+        {tab === "query" && (
+          <section className="mx-auto mt-8 max-w-xl rounded-2xl border border-[#4a0e14] bg-[#0d0507] p-5">
+            <h2 className="text-lg font-semibold">Query a score</h2>
+            <p className="mt-1 text-sm text-[#c9a9a9]">The model runs on encrypted features. Only you can decrypt the result.</p>
+            <label className="mt-4 block"><span className={labelCls}>Vault ID</span>
+              <input className={inputCls} value={vaultId} inputMode="numeric" onChange={(e) => setVaultId(e.target.value)} /></label>
+            <button disabled={!account || busy} onClick={() => void query()}
+              className="mt-4 w-full rounded-full bg-[#6e1423] py-3.5 font-semibold text-white disabled:opacity-40">
+              {busy ? "Working…" : account ? "Pay & reveal my score" : "Connect a wallet first"}
+            </button>
+            {score !== null && (
+              <div className="mt-6 text-center">
+                <p className="text-xs tracking-[0.3em] text-[#e0657a]">THE ORACLE SPEAKS</p>
+                <p className="font-serif text-7xl leading-tight">{score}</p>
+                <p className="text-sm text-[#c9a9a9]">computed on encrypted data · decrypted only by you</p>
+              </div>
+            )}
+          </section>
+        )}
 
-        <section style={{ background: "rgba(13,13,13,.82)", border: "1px solid #4a0e14", borderRadius: 20, padding: 22, marginTop: 16 }}>
-          <h2 style={{ marginTop: 0, fontSize: 22, fontWeight: 500 }}>2 · Ask the oracle</h2>
-          <label style={{ display: "block", marginBottom: 12 }}>
-            <span style={{ fontSize: 13, color: "#c9a9a9" }}>Vault ID</span>
-            <input value={vaultId} onChange={(e) => setVaultId(e.target.value)} inputMode="numeric"
-              style={{ width: "100%", marginTop: 4, padding: "12px 14px", borderRadius: 12, border: "1px solid #4a0e14", background: "#0d0d0d", color: "#f5ecec", fontSize: 16 }} />
-          </label>
-          <button disabled={!account || busy} onClick={buyAndDecrypt}
-            style={{ width: "100%", padding: 15, borderRadius: 999, border: "none", background: account && !busy ? "linear-gradient(135deg,#c0392b,#6e1423)" : "#2a1215", color: "#0d0d0d", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>
-            {busy ? "Working…" : "Pay & reveal my score"}
-          </button>
-          {score !== null && (
-            <div style={{ textAlign: "center", marginTop: 20 }}>
-              <div style={{ fontSize: 13, letterSpacing: 3, color: "#c0392b" }}>THE ORACLE SPEAKS</div>
-              <div style={{ fontSize: 72, lineHeight: 1.1 }}>{score}</div>
-              <div style={{ color: "#c9a9a9", fontSize: 14 }}>computed on encrypted data · decrypted only by you</div>
+        {tab === "publish" && (
+          <section className="mx-auto mt-8 max-w-xl rounded-2xl border border-[#4a0e14] bg-[#0d0507] p-5">
+            <h2 className="text-lg font-semibold">Publish an encrypted vault</h2>
+            <p className="mt-1 text-sm text-[#c9a9a9]">Features are encrypted in your browser with Zama FHE. Buyers pay for scores; raw data never leaves ciphertext.</p>
+            <div className="mt-4">
+              {field("Monthly income", "income", "scaled units")}
+              {field("Total debt", "debt", "scaled units")}
+              {field("Repayment history", "repayment", "0–1000")}
+              {field("History length", "tenure", "months")}
+              {field("Price per score", "price", "tBNB")}
             </div>
-          )}
-        </section>
+            <button disabled={!account || busy} onClick={() => void publish()}
+              className="mt-2 w-full rounded-full bg-[#6e1423] py-3.5 font-semibold text-white disabled:opacity-40">
+              {busy ? "Working…" : account ? "Encrypt & publish vault" : "Connect a wallet first"}
+            </button>
+          </section>
+        )}
 
-        <p style={{ color: "#c9a9a9", fontSize: 14, lineHeight: 1.6, marginTop: 18, textAlign: "center" }}>{status}</p>
-        <p style={{ color: "#8a6d6d", fontSize: 12, textAlign: "center" }}>
-          Need tBNB? <a href="https://testnet.bnbchain.org/faucet-smart" style={{ color: "#c0392b" }}>BNB testnet faucet</a>
-        </p>
-      </div>
-    </main>
+        <p className="mx-auto mt-6 max-w-xl text-center text-sm leading-6 text-[#c9a9a9]">{status}</p>
+      </main>
+    </div>
   );
 }
