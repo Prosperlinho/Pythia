@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import LandingIntro from "@/components/LandingIntro";
 import SiteFooter from "@/components/SiteFooter";
 import { useWallet } from "@/components/WalletProvider";
+import { ethers } from "ethers";
 
 const MARKETPLACE_PATH = "/marketplace";
 // Remembers that the visitor clicked "Open Marketplace" so the redirect still
@@ -87,35 +88,44 @@ export default function LandingPage() {
     }
   }, [accountId, isAwaitingWallet, router]);
 
-  async function handleOpenMarketplace() {
-    setConnectError(null);
+  const [showWalletChoice, setShowWalletChoice] = useState(false);
 
-    if (accountId) {
-      router.push(MARKETPLACE_PATH);
+  async function connectEvmAndOpen() {
+    setConnectError(null);
+    const eth = (window as unknown as { ethereum?: { request: (a: { method: string; params?: unknown[] }) => Promise<unknown> } }).ethereum;
+    if (!eth) {
+      setConnectError("No browser EVM wallet found. Create an embedded wallet instead — no install needed.");
       return;
     }
-
-    writeIntent(true);
-    setIsAwaitingWallet(true);
     try {
-      await signIn();
+      try {
+        await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x61" }] });
+      } catch {
+        await eth.request({ method: "wallet_addEthereumChain", params: [{ chainId: "0x61", chainName: "BNB Smart Chain Testnet", nativeCurrency: { name: "tBNB", symbol: "tBNB", decimals: 18 }, rpcUrls: ["https://bsc-testnet-dataseed.bnbchain.org"], blockExplorerUrls: ["https://testnet.bscscan.com"] }] });
+      }
+      await eth.request({ method: "eth_requestAccounts" });
+      router.push("/score");
     } catch {
-      writeIntent(false);
-      setIsAwaitingWallet(false);
-      setConnectError(
-        "Couldn't open your wallet. Please try again.",
-      );
+      setConnectError("Couldn't connect your EVM wallet. Please try again.");
     }
   }
 
+  function createEmbeddedAndOpen() {
+    const existing = window.localStorage.getItem("pythia:embedded-wallet:v1");
+    if (!existing) {
+      const w = ethers.Wallet.createRandom();
+      window.localStorage.setItem("pythia:embedded-wallet:v1", w.privateKey);
+    }
+    router.push("/score");
+  }
+
+  async function handleOpenMarketplace() {
+    setConnectError(null);
+    setShowWalletChoice(true);
+  }
+
   const activeError = connectError ?? walletContextError;
-  const ctaHint = !isReady
-    ? "Getting your wallet ready…"
-    : accountId
-      ? "Wallet connected. You're ready to continue."
-      : isAwaitingWallet
-        ? "Finish connecting in the wallet window to continue."
-        : "Connect a wallet to continue.";
+  const ctaHint = "Connect a browser EVM wallet or create an embedded wallet to continue.";
 
   return (
     // overflow-x-clip (not hidden) so this wrapper doesn't become a scroll
@@ -177,6 +187,19 @@ export default function LandingPage() {
       >
         <ArrowUp aria-hidden="true" className="size-5" />
       </button>
+
+      {showWalletChoice && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 px-4" role="dialog" aria-modal="true" aria-label="Choose wallet">
+          <div className="w-full max-w-sm rounded-2xl border border-[#4a0e14] bg-[#0d0507] p-5 text-[#f5ecec] shadow-2xl">
+            <h2 className="text-lg font-semibold">Open Marketplace</h2>
+            <p className="mt-1 text-sm text-[#c9a9a9]">Pythia Score runs on BNB Chain. Connect a browser EVM wallet, or create an embedded wallet in this browser.</p>
+            <button type="button" onClick={() => void connectEvmAndOpen()} className="mt-4 w-full rounded-full bg-[#6e1423] py-3 font-semibold text-white hover:bg-[#8e1b2f]">Browser EVM wallet</button>
+            <button type="button" onClick={createEmbeddedAndOpen} className="mt-2 w-full rounded-full border border-[#8e1b2f]/60 py-3 font-semibold hover:bg-[#6e1423]/20">Create embedded wallet</button>
+            <a href="/marketplace" className="mt-3 block text-center text-xs text-[#8a6d6d] underline">Legacy NEAR marketplace</a>
+            <button type="button" onClick={() => setShowWalletChoice(false)} className="mt-2 w-full py-2 text-xs text-[#8a6d6d]">Cancel</button>
+          </div>
+        </div>
+      )}
 
       {activeError && (
         <div
