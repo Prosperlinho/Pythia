@@ -2,13 +2,15 @@
 pragma solidity ^0.8.24;
 
 import { FHE, euint64, ebool, externalEuint64 } from "@fhevm/solidity/lib/FHE.sol";
-// NOTE: inherit the Zama config for BNB Smart Chain testnet once confirmed
-// from docs.zama.org protocol addresses (workshop Dec 22, 2026).
+import { ZamaEthereumConfig } from "@fhevm/solidity/config/ZamaConfig.sol";
+// NOTE: ZamaEthereumConfig covers local mock + Sepolia. For BNB Smart Chain
+// testnet (chain 97) the protocol addresses come from the @zama-fhe/sdk
+// bscTestnet preset / docs.zama.org — swap config before testnet deploy.
 
 /// @title PythiaScore — confidential ML inference on encrypted financial data
 /// @notice Data owners store encrypted features. Buyers pay for a score.
 ///         The model runs entirely on ciphertexts; only the buyer decrypts.
-contract PythiaScore {
+contract PythiaScore is ZamaEthereumConfig {
     struct Vault {
         address owner;
         euint64 income;        // monthly income, scaled
@@ -20,6 +22,7 @@ contract PythiaScore {
     }
 
     mapping(uint256 => Vault) public vaults;
+    mapping(address => euint64) public lastScore;
     uint256 public nextVaultId;
 
     event VaultListed(uint256 indexed vaultId, address indexed owner, uint256 priceWei);
@@ -68,6 +71,7 @@ contract PythiaScore {
 
         FHE.allowThis(score);
         FHE.allow(score, msg.sender); // only the buyer can decrypt
+        lastScore[msg.sender] = score;
 
         (bool ok, ) = v.owner.call{value: msg.value}("");
         require(ok, "payout failed");
