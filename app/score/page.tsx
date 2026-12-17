@@ -16,6 +16,24 @@ const ABI = [
   "function nextVaultId() view returns (uint256)",
 ];
 type Tab = "explorer" | "query" | "publish";
+const SEEDED_NAMES: Record<number, { name: string; blurb: string }> = {
+  0: { name: "Strong Borrower Profile", blurb: "Steady income, low debt, reliable repayments" },
+  1: { name: "Premium Credit Profile", blurb: "High income, long history, near-perfect repayments" },
+  2: { name: "Stretched Borrower Profile", blurb: "Debt heavier than income, patchy repayments" },
+  3: { name: "Low-Debt Earner Profile", blurb: "Solid income with almost no outstanding debt" },
+  4: { name: "New Credit History Profile", blurb: "Short history, small income, building trust" },
+  5: { name: "High-Income Profile", blurb: "Top earner with large but serviced debt" },
+  6: { name: "High-Risk Profile", blurb: "Low income, heavy debt, weak repayments" },
+  7: { name: "Balanced Borrower Profile", blurb: "Mid income, managed debt, consistent repayments" },
+  8: { name: "Everyday Earner Profile", blurb: "Typical salary profile with moderate debt" },
+};
+function vaultName(id: number): { name: string; blurb: string } {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem("pythia:vault-names") ?? "{}") as Record<string, string>;
+    if (saved[id]) return { name: saved[id], blurb: "Encrypted financial profile" };
+  } catch { /* fall through */ }
+  return SEEDED_NAMES[id] ?? { name: `Credit Profile #${id}`, blurb: "Encrypted financial profile" };
+}
 type Vault = { id: number; owner: string; price: string; active: boolean };
 type Eth = { request: (a: { method: string; params?: unknown[] }) => Promise<unknown> };
 
@@ -31,6 +49,7 @@ export default function ScorePage() {
   const [status, setStatus] = useState("Explore encrypted score vaults, or connect a wallet to publish and query.");
   const [busy, setBusy] = useState(false);
   const [vaults, setVaults] = useState<Vault[]>([]);
+  const [datasetName, setDatasetName] = useState("My Credit Profile");
   const [form, setForm] = useState({ income: "500000", debt: "100000", repayment: "800", tenure: "24", price: "0.001" });
   const [vaultId, setVaultId] = useState("0");
   const [score, setScore] = useState<string | null>(null);
@@ -172,6 +191,12 @@ export default function ScorePage() {
       setStatus("Encrypted. Confirm the publish transaction…");
       const tx = await contract.listVault(encryptedValues[0], encryptedValues[1], encryptedValues[2], encryptedValues[3], inputProof, ethers.parseEther(form.price));
       await tx.wait();
+      try {
+        const next = Number(await contract.nextVaultId());
+        const saved = JSON.parse(window.localStorage.getItem("pythia:vault-names") ?? "{}") as Record<string, string>;
+        saved[next - 1] = datasetName.trim() || `Credit Profile #${next - 1}`;
+        window.localStorage.setItem("pythia:vault-names", JSON.stringify(saved));
+      } catch { /* name is cosmetic */ }
       setStatus("Vault published. Only ciphertexts are onchain.");
       void loadVaults(); void loadBalance(account); setTab("explorer");
     } catch (err) { setStatus(`Publish failed: ${err instanceof Error ? err.message.slice(0, 220) : "unknown"}`); }
@@ -272,13 +297,11 @@ export default function ScorePage() {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6">
-        <p className="text-center text-xs tracking-[0.35em] text-[#e0657a]">ΠΥΘΙΑ · CONFIDENTIAL ML · BNB CHAIN × ZAMA FHE</p>
-        <h1 className="mt-2 text-center font-serif text-4xl">Pythia Score</h1>
+        <h1 className="text-center font-serif text-4xl">Confidential Credit Scores</h1>
         <p className="mx-auto mt-2 max-w-xl text-center text-[15px] leading-6 text-[#c9a9a9]">
-          Pay for the answer. Never hand over the dataset. Credit scores computed on encrypted financial data.
+          Buy a credit score computed on encrypted income, debt and repayment data. The raw numbers stay sealed on BNB Chain — only the score is revealed, and only to you.
         </p>
         <p className="mt-2 text-center text-xs text-[#8a6d6d]">
-          <Link href="/" className="underline">Landing</Link> · <Link href="/marketplace" className="underline">Marketplace</Link> ·{" "}
           <a className="underline" href={`https://testnet.bscscan.com/address/${CONTRACT}`} target="_blank" rel="noreferrer">Contract on BscScan</a>
         </p>
 
@@ -294,7 +317,8 @@ export default function ScorePage() {
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 {vaults.map((v) => (
                   <div key={v.id} className="rounded-xl border border-[#4a0e14]/70 bg-black p-4">
-                    <p className="font-semibold">Score Vault #{v.id} {v.active ? <span className="text-xs text-emerald-400">· active</span> : <span className="text-xs text-[#8a6d6d]">· inactive</span>}</p>
+                    <p className="font-semibold">{vaultName(v.id).name} {v.active ? <span className="text-xs text-emerald-400">· active</span> : <span className="text-xs text-[#8a6d6d]">· inactive</span>}</p>
+                    <p className="mt-0.5 text-xs text-[#c9a9a9]">{vaultName(v.id).blurb} · Vault #{v.id}</p>
                     <p className="mt-1 break-all text-xs text-[#8a6d6d]">Owner {v.owner}</p>
                     <p className="mt-2 text-sm">{v.price} tBNB <span className="text-[#8a6d6d]">per score</span></p>
                     <button onClick={() => { setVaultId(String(v.id)); setTab("query"); }} className="mt-3 w-full rounded-lg bg-[#6e1423] py-2.5 text-xs font-semibold text-white">Query this vault</button>
@@ -330,6 +354,8 @@ export default function ScorePage() {
             <h2 className="text-lg font-semibold">Publish an encrypted vault</h2>
             <p className="mt-1 text-sm text-[#c9a9a9]">Features are encrypted in your browser with Zama FHE. Buyers pay for scores; raw data never leaves ciphertext.</p>
             <div className="mt-4">
+              <label className="mb-3 block"><span className={labelCls}>Dataset name <span className="text-[#8a6d6d]">· shown in Vault Explorer</span></span>
+                <input className={inputCls} value={datasetName} onChange={(e) => setDatasetName(e.target.value)} placeholder="e.g. Trader Credit Profile" /></label>
               {field("Monthly income", "income", "scaled units")}
               {field("Total debt", "debt", "scaled units")}
               {field("Repayment history", "repayment", "0–1000")}
