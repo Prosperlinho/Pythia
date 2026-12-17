@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ethers } from "ethers";
+import { createPasskeyWallet, hasPasskeyWallet, passkeyAddress, removePasskeyWallet, unlockWithPasskey } from "@/lib/passkeyWallet";
 
 const CONTRACT = "0xCa56268d6784a992cBCFAdC201291bEd5038a862";
 const RPC = "https://bsc-testnet-dataseed.bnbchain.org";
@@ -14,7 +15,6 @@ const ABI = [
   "function vaults(uint256) view returns (address,bytes32,bytes32,bytes32,bytes32,uint256,bool)",
   "function nextVaultId() view returns (uint256)",
 ];
-const EMBEDDED_KEY = "pythia:embedded-wallet:v1";
 type Tab = "explorer" | "query" | "publish";
 type Vault = { id: number; owner: string; price: string; active: boolean };
 type Eth = { request: (a: { method: string; params?: unknown[] }) => Promise<unknown> };
@@ -22,7 +22,7 @@ type Eth = { request: (a: { method: string; params?: unknown[] }) => Promise<unk
 export default function ScorePage() {
   const [tab, setTab] = useState<Tab>("explorer");
   const [account, setAccount] = useState("");
-  const [mode, setMode] = useState<"none" | "external" | "embedded">("none");
+  const [mode, setMode] = useState<"none" | "external" | "passkey">("none");
   const [balance, setBalance] = useState<string | null>(null);
   const [walletOpen, setWalletOpen] = useState(false);
   const [panel, setPanel] = useState<"fund" | "withdraw" | null>(null);
@@ -60,13 +60,9 @@ export default function ScorePage() {
   useEffect(() => { void loadVaults(); }, [loadVaults]);
   useEffect(() => { if (account) void loadBalance(account); }, [account, loadBalance]);
   useEffect(() => {
-    const saved = window.localStorage.getItem(EMBEDDED_KEY);
-    if (saved) {
-      try {
-        const w = new ethers.Wallet(saved);
-        setAccount(w.address); setMode("embedded");
-        setStatus("Embedded wallet restored from this browser.");
-      } catch { /* ignore corrupt key */ }
+    if (hasPasskeyWallet()) {
+      const addr = passkeyAddress();
+      if (addr) { setAccount(addr); setMode("passkey"); setStatus("Passkey wallet restored. Confirm with your passkey to sign transactions."); }
     }
   }, []);
   useEffect(() => {
@@ -78,7 +74,7 @@ export default function ScorePage() {
 
   async function connectExternal() {
     const e = eth();
-    if (!e) { setStatus("No external wallet found. Use the embedded wallet instead — no install needed."); return; }
+    if (!e) { setStatus("No external wallet found. Use a passkey instead — no install needed."); return; }
     try {
       await e.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x61" }] });
     } catch {
@@ -89,15 +85,24 @@ export default function ScorePage() {
     setStatus("External wallet connected on BSC testnet.");
   }
 
-  function createEmbedded() {
-    const w = ethers.Wallet.createRandom();
-    window.localStorage.setItem(EMBEDDED_KEY, w.privateKey);
-    setAccount(w.address); setMode("embedded");
-    setStatus("Embedded wallet created in this browser. Fund it from the faucet, then publish or query. Testnet only — never send real funds to it.");
+  async function enterWithPasskey() {
+    setBusy(true);
+    try {
+      if (hasPasskeyWallet()) {
+        const signer = await unlockWithPasskey();
+        setAccount(signer.address); setMode("passkey");
+        setStatus("Welcome back. Your passkey wallet is unlocked.");
+      } else {
+        const { address } = await createPasskeyWallet();
+        setAccount(address); setMode("passkey");
+        setStatus("Passkey created and wallet auto-created behind it. Fund it from the faucet, then publish or query. Every transaction will ask for your passkey.");
+      }
+    } catch (err) { setStatus(err instanceof Error ? err.message : "Passkey failed"); }
+    finally { setBusy(false); }
   }
 
   function disconnect() {
-    if (mode === "embedded") window.localStorage.removeItem(EMBEDDED_KEY);
+    if (mode === "passkey") removePasskeyWallet();
     setAccount(""); setMode("none"); setBalance(null); setWalletOpen(false);
     setStatus("Wallet disconnected.");
   }
@@ -105,9 +110,9 @@ export default function ScorePage() {
   async function signerAndSdk() {
     let signer: ethers.Signer;
     let ethereumArg: unknown;
-    if (mode === "embedded") {
-      const key = window.localStorage.getItem(EMBEDDED_KEY)!;
-      signer = new ethers.Wallet(key, readProvider());
+    if (mode === "passkey") {
+      // Every transaction is signed only after a fresh passkey confirmation.
+      signer = (await unlockWithPasskey()).connect(readProvider());
       ethereumArg = undefined;
     } else {
       const provider = new ethers.BrowserProvider(eth() as never);
@@ -120,7 +125,7 @@ export default function ScorePage() {
     ]);
     const config = createConfig({
       chains: [bscTestnet],
-      ...(mode === "embedded" ? { signer } : { ethereum: ethereumArg as never }),
+      ...(mode === "passkey" ? { signer } : { ethereum: ethereumArg as never }),
       relayers: { [bscTestnet.id]: web() },
     } as never);
     return { signer, sdk: new ZamaSDK(config), contract: new ethers.Contract(CONTRACT, ABI, signer) };
@@ -226,18 +231,18 @@ export default function ScorePage() {
             {account ? (
               <button onClick={() => setWalletOpen(!walletOpen)}
                 className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-[#8e1b2f]/50 bg-[#6e1423]/20 px-3.5 text-xs font-semibold text-[#f5ecec]">
-                {mode === "embedded" ? "Embedded" : "Wallet"} {account.slice(0, 6)}…{account.slice(-4)}
+                {mode === "passkey" ? "Passkey" : "Wallet"} {account.slice(0, 6)}…{account.slice(-4)}
                 <span className="text-[#c9a9a9]">{balance ? `${Number(balance).toFixed(4)} tBNB` : ""}</span> ▾
               </button>
             ) : (
               <div className="flex gap-2">
-                <button onClick={createEmbedded} className="inline-flex min-h-9 items-center rounded-lg bg-[#6e1423] px-3.5 text-xs font-semibold text-white hover:bg-[#8e1b2f]">Create embedded wallet</button>
+                <button disabled={busy} onClick={() => void enterWithPasskey()} className="inline-flex min-h-9 items-center rounded-lg bg-[#6e1423] px-3.5 text-xs font-semibold text-white hover:bg-[#8e1b2f] disabled:opacity-50">Enter with passkey</button>
                 <button onClick={() => void connectExternal()} className="inline-flex min-h-9 items-center rounded-lg border border-[#8e1b2f]/50 px-3.5 text-xs font-semibold text-[#f5ecec] hover:bg-[#6e1423]/20">Connect wallet</button>
               </div>
             )}
             {account && walletOpen && (
               <div className="absolute right-0 top-full z-50 mt-2 w-80 rounded-2xl border border-[#4a0e14] bg-[#0d0507] p-4 shadow-2xl">
-                <p className="text-xs text-[#8a6d6d]">{mode === "embedded" ? "Embedded wallet (this browser)" : "External wallet"} · BSC testnet</p>
+                <p className="text-xs text-[#8a6d6d]">{mode === "passkey" ? "Passkey wallet · signed by your passkey" : "External wallet"} · BSC testnet</p>
                 <p className="mt-1 break-all text-sm font-semibold">{account}</p>
                 <p className="mt-2 text-2xl font-semibold">{balance ? `${Number(balance).toFixed(5)} tBNB` : "Loading…"}</p>
                 <div className="mt-3 grid grid-cols-2 gap-2">

@@ -86,7 +86,7 @@ export default function LandingPage() {
     setConnectError(null);
     const eth = (window as unknown as { ethereum?: { request: (a: { method: string; params?: unknown[] }) => Promise<unknown> } }).ethereum;
     if (!eth) {
-      setConnectError("No browser EVM wallet found. Create an embedded wallet instead — no install needed.");
+      setConnectError("No browser EVM wallet found. Enter with a passkey instead — no install needed.");
       return;
     }
     try {
@@ -102,13 +102,16 @@ export default function LandingPage() {
     }
   }
 
-  function createEmbeddedAndOpen() {
-    const existing = window.localStorage.getItem("pythia:embedded-wallet:v1");
-    if (!existing) {
-      const w = ethers.Wallet.createRandom();
-      window.localStorage.setItem("pythia:embedded-wallet:v1", w.privateKey);
+  async function enterWithPasskeyAndOpen() {
+    setConnectError(null);
+    try {
+      const { createPasskeyWallet, hasPasskeyWallet, unlockWithPasskey } = await import("@/lib/passkeyWallet");
+      if (hasPasskeyWallet()) await unlockWithPasskey();
+      else await createPasskeyWallet();
+      router.push("/score");
+    } catch (err) {
+      setConnectError(err instanceof Error ? err.message : "Passkey failed. Please try again.");
     }
-    router.push("/score");
   }
 
   async function handleOpenMarketplace() {
@@ -117,7 +120,7 @@ export default function LandingPage() {
   }
 
   const activeError = connectError ?? walletContextError;
-  const ctaHint = "Connect a browser EVM wallet or create an embedded wallet to continue.";
+  const ctaHint = "Connect a browser EVM wallet or enter with a passkey to continue.";
 
   return (
     // overflow-x-clip (not hidden) so this wrapper doesn't become a scroll
@@ -184,9 +187,9 @@ export default function LandingPage() {
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 px-4" role="dialog" aria-modal="true" aria-label="Choose wallet">
           <div className="w-full max-w-sm rounded-2xl border border-[#4a0e14] bg-[#0d0507] p-5 text-[#f5ecec] shadow-2xl">
             <h2 className="text-lg font-semibold">Open Marketplace</h2>
-            <p className="mt-1 text-sm text-[#c9a9a9]">Pythia Score runs on BNB Chain. Connect a browser EVM wallet, or create an embedded wallet in this browser.</p>
+            <p className="mt-1 text-sm text-[#c9a9a9]">Pythia Score runs on BNB Chain. Connect a browser EVM wallet, or enter with a passkey — your wallet is created automatically and every transaction is signed with your passkey.</p>
             <button type="button" onClick={() => void connectEvmAndOpen()} className="mt-4 w-full rounded-full bg-[#6e1423] py-3 font-semibold text-white hover:bg-[#8e1b2f]">Browser EVM wallet</button>
-            <button type="button" onClick={createEmbeddedAndOpen} className="mt-2 w-full rounded-full border border-[#8e1b2f]/60 py-3 font-semibold hover:bg-[#6e1423]/20">Create embedded wallet</button>
+            <button type="button" onClick={() => void enterWithPasskeyAndOpen()} className="mt-2 w-full rounded-full border border-[#8e1b2f]/60 py-3 font-semibold hover:bg-[#6e1423]/20">Enter with passkey</button>
             <button type="button" onClick={() => setShowWalletChoice(false)} className="mt-2 w-full py-2 text-xs text-[#8a6d6d]">Cancel</button>
           </div>
         </div>
