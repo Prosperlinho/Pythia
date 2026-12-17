@@ -9,9 +9,9 @@ vaults. Buyers pay in NEAR to ask a question and get an AI answer, never the raw
 runs in an attested hardware enclave on NEAR AI Cloud. Pythia verifies that enclave on every
 question, encrypts the question to it, and shows a signed privacy receipt with the answer.
 
-**Live app:** [https://blindsight-zeta.vercel.app/](https://blindsight-zeta.vercel.app/) ·
-[Docs](https://blindsight-zeta.vercel.app/docs) ·
-[Privacy policy](https://blindsight-zeta.vercel.app/privacy)
+**Live app:** [https://pythia-digitaldealer.vercel.app/](https://pythia-digitaldealer.vercel.app/) ·
+[Docs](https://pythia-digitaldealer.vercel.app/docs) ·
+[Privacy policy](https://pythia-digitaldealer.vercel.app/privacy)
 
 Hackathon write-up (Track 3, Privacy & Private AI): [HACKATHON.md](HACKATHON.md).
 
@@ -113,7 +113,7 @@ only the checks that passed.
 
 ## Demo (about 3 minutes)
 
-1. Open [https://blindsight-zeta.vercel.app/](https://blindsight-zeta.vercel.app/) and enter the
+1. Open [https://pythia-digitaldealer.vercel.app/](https://pythia-digitaldealer.vercel.app/) and enter the
    marketplace.
 2. Click **Connect Wallet** and choose a NEAR testnet wallet. Fund it from the
    [faucet](https://near-faucet.io/) if needed.
@@ -306,7 +306,7 @@ Any agent with a NEAR testnet key can use the same flow without a browser:
 Use synthetic or non-sensitive data. Don't upload real personal, medical, financial or
 confidential data.
 
-See the [privacy policy](https://blindsight-zeta.vercel.app/privacy) for what data the app
+See the [privacy policy](https://pythia-digitaldealer.vercel.app/privacy) for what data the app
 handles and how long it is kept.
 
 ---

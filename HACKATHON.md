@@ -2,7 +2,7 @@
 
 ## NEAR Hackathon | Track 3: Privacy & Private AI
 
-**Live app:** [https://blindsight-zeta.vercel.app](https://blindsight-zeta.vercel.app)
+**Live app:** [https://pythia-digitaldealer.vercel.app](https://pythia-digitaldealer.vercel.app)
 
 Pythia is a confidential data marketplace on NEAR testnet. Publishers list datasets in sealed
 vaults and set a price per question. Buyers, whether people or AI agents, pay in NEAR to ask a
