@@ -9,14 +9,14 @@ import { createPasskeyWallet, hasPasskeyWallet, passkeyAddress, removePasskeyWal
 
 const RPC = "https://bsc-testnet-dataseed.bnbchain.org";
 const TREASURY = "0xe06866e427E9BD8a3D24457EBb21AA60A58f6585";
-type Tab = "datasets" | "publish";
+type Tab = "explorer" | "query" | "publish";
 type Eth = { request: (a: { method: string; params?: unknown[] }) => Promise<unknown> };
 
 const inputCls = "w-full rounded-xl border border-slate-700 bg-[#0B1120] px-3.5 py-3 text-sm text-slate-50 outline-none focus:border-cyan-400";
 const labelCls = "mb-1 block text-[13px] text-slate-300";
 
 export default function MarketplacePage() {
-  const [tab, setTab] = useState<Tab>("datasets");
+  const [tab, setTab] = useState<Tab>("explorer");
   const [account, setAccount] = useState("");
   const [mode, setMode] = useState<"none" | "external" | "passkey">("none");
   const [balance, setBalance] = useState<string | null>(null);
@@ -25,6 +25,9 @@ export default function MarketplacePage() {
   const [sendTo, setSendTo] = useState("");
   const [sendAmt, setSendAmt] = useState("");
   const [status, setStatus] = useState("");
+  const [activity, setActivity] = useState<{ label: string; hash: string; time: string }[]>([]);
+  const [explorerOpen, setExplorerOpen] = useState(true);
+  const recordTx = (label: string, hash: string) => setActivity((a) => [{ label, hash, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }, ...a].slice(0, 8));
   const [busy, setBusy] = useState(false);
   const [datasets, setDatasets] = useState<DatasetMeta[]>(DATASETS);
   const [selected, setSelected] = useState<DatasetMeta>(DATASETS[0]);
@@ -114,6 +117,7 @@ export default function MarketplacePage() {
     try {
       const s = await signer();
       const tx = await s.sendTransaction({ to: sendTo, value: ethers.parseEther(sendAmt) });
+      recordTx(`Sent ${sendAmt} tBNB`, tx.hash);
       await tx.wait();
       setStatus(`Sent ${sendAmt} tBNB.`);
       setSendTo(""); setSendAmt(""); void loadBalance(account);
@@ -127,7 +131,9 @@ export default function MarketplacePage() {
     try {
       const s = await signer();
       setStatus(`Paying ${selected.price} tBNB for one insight…`);
+      if (balance !== null && Number(balance) < Number(selected.price)) throw new Error(`Insufficient tBNB: balance is ${balance}, question costs ${selected.price} plus gas. Claim free tBNB from Wallet → Receive.`);
       const tx = await s.sendTransaction({ to: TREASURY, value: ethers.parseEther(selected.price) });
+      recordTx(`Paid ${selected.price} tBNB · ${selected.name}`, tx.hash);
       await tx.wait();
       setStatus("Paid. The enclave is reading the sealed dataset…");
       const res = await fetch("/api/dataset-query", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ datasetId: selected.id, question, txHash: tx.hash, payer: account }) });
@@ -136,7 +142,7 @@ export default function MarketplacePage() {
       setInsight(data.insight);
       setStatus("Insight delivered. The raw dataset stayed sealed.");
       void loadBalance(account);
-    } catch (err) { setStatus(err instanceof Error ? err.message.slice(0, 240) : "Query failed"); }
+    } catch (err) { const m = err instanceof Error ? err.message : ""; setStatus(/insufficient/i.test(m) ? "Insufficient tBNB for this question plus gas. Claim free tBNB from Wallet → Receive, then ask again." : m.slice(0, 240) || "Query failed"); }
     finally { setBusy(false); }
   }
 
@@ -168,7 +174,7 @@ export default function MarketplacePage() {
       const list = await (await fetch("/api/datasets")).json();
       if (list.datasets?.length) setDatasets([...list.datasets, ...DATASETS]);
       setStatus("Dataset published. Buyers can now pay per question; your file stays sealed.");
-      setTab("datasets");
+      setTab("explorer");
     } catch (err) { setStatus(err instanceof Error ? err.message : "Publish failed"); }
     finally { setBusy(false); }
   }
@@ -182,7 +188,7 @@ export default function MarketplacePage() {
             <span className="font-semibold">Pythia</span>
           </Link>
           <nav className="order-3 flex w-full gap-1 rounded-full border border-slate-800 bg-slate-900 p-1 sm:order-2 sm:ml-4 sm:w-auto" aria-label="Marketplace">
-            {([["datasets", "Datasets"], ["publish", "Publish"]] as [Tab, string][]).map(([id, label]) => (
+            {([["explorer", "Vault Explorer"], ["query", "Query"], ["publish", "Publish"]] as [Tab, string][]).map(([id, label]) => (
               <button key={id} onClick={() => setTab(id)}
                 className={`flex-1 rounded-full px-5 py-2 text-sm font-semibold sm:flex-none ${tab === id ? "bg-cyan-400 text-slate-950" : "text-slate-300"}`}>{label}</button>
             ))}
@@ -224,6 +230,17 @@ export default function MarketplacePage() {
                     <button disabled={busy} onClick={() => void send()} className="mt-3 w-full rounded-xl bg-cyan-400 py-2.5 text-sm font-semibold text-slate-950 disabled:opacity-50">{busy ? "Confirm with passkey…" : "Send / Withdraw"}</button>
                   </div>
                 )}
+                {activity.length > 0 && (
+                  <div className="mt-3 border-t border-slate-800 pt-3">
+                    <p className="text-xs font-semibold text-slate-400">Recent activity</p>
+                    {activity.map((a) => (
+                      <a key={a.hash} href={`https://testnet.bscscan.com/tx/${a.hash}`} target="_blank" rel="noreferrer" className="mt-2 block rounded-lg bg-[#0B1120] p-2 text-xs hover:border-cyan-400">
+                        <span className="block text-slate-200">{a.label} · {a.time}</span>
+                        <span className="block break-all text-cyan-300">Tx {a.hash.slice(0, 14)}…{a.hash.slice(-8)} ↗ BscScan</span>
+                      </a>
+                    ))}
+                  </div>
+                )}
                 <button onClick={disconnect} className="mt-3 w-full py-1 text-xs text-slate-400">Disconnect</button>
               </div>
             )}
@@ -237,34 +254,49 @@ export default function MarketplacePage() {
           Pythia is a marketplace of private data vaults. Owners set a price per question, buyers pay in BNB and get an AI answer from the enclave — the source files never leave the vault.
         </p>
 
-        {tab === "datasets" && (
-          <section className="mt-8">
-            <div className="grid gap-3 sm:grid-cols-2">
-              {datasets.map((d) => (
-                <button key={d.id} onClick={() => { setSelected(d); setInsight(null); }}
-                  className={`rounded-2xl border p-5 text-left ${selected.id === d.id ? "border-cyan-400 bg-slate-900" : "border-slate-800 bg-slate-900/60"}`}>
-                  <p className="text-xs font-semibold tracking-widest text-cyan-300">{d.category.toUpperCase()} · {d.records}</p>
-                  <p className="mt-1 font-semibold">{d.name}</p>
-                  <p className="mt-1 text-sm leading-6 text-slate-300">{d.description}</p>
-                  <p className="mt-2 text-sm">{d.price} tBNB <span className="text-slate-400">per question</span></p>
-                </button>
-              ))}
-            </div>
-            <div className="mx-auto mt-6 max-w-xl rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-              <h2 className="text-lg font-semibold">Ask {selected.name}</h2>
-              <p className="mt-1 text-sm text-slate-300">You buy the insight, never the dataset. The answer is generated inside the AI enclave.</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {selected.sampleQuestions.map((q) => (
-                  <button key={q} onClick={() => setQuestion(q)} className="rounded-full border border-slate-700 px-3 py-1.5 text-xs text-slate-300">{q}</button>
+        {tab === "explorer" && (
+          <section className="mx-auto mt-8 max-w-xl">
+            <button onClick={() => setExplorerOpen(!explorerOpen)}
+              className="flex w-full items-center justify-between rounded-2xl border border-slate-700 bg-slate-900 px-5 py-4 text-left font-semibold">
+              <span>Vault Explorer · {datasets.length} datasets</span>
+              <span className="text-cyan-300">{explorerOpen ? "▾" : "▸"}</span>
+            </button>
+            {explorerOpen && (
+              <div className="mt-2 max-h-[55vh] overflow-y-auto rounded-2xl border border-slate-800 bg-slate-900/60 p-2">
+                {datasets.map((d) => (
+                  <button key={d.id} onClick={() => { setSelected(d); setInsight(null); setTab("query"); }}
+                    className="block w-full rounded-xl px-4 py-3 text-left hover:bg-slate-800">
+                    <span className="block text-xs font-semibold tracking-widest text-cyan-300">{d.category.toUpperCase()} · {d.records}</span>
+                    <span className="mt-0.5 block font-semibold">{d.name}</span>
+                    <span className="mt-0.5 block text-sm leading-5 text-slate-300">{d.description}</span>
+                    <span className="mt-1 block text-sm">{d.price} tBNB <span className="text-slate-400">per question · tap to query →</span></span>
+                  </button>
                 ))}
               </div>
-              <textarea className={`${inputCls} mt-3 min-h-24`} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask anything this dataset can answer…" />
-              <button disabled={!account || busy} onClick={() => void ask()}
-                className="mt-3 w-full rounded-full bg-cyan-400 py-3.5 font-semibold text-slate-950 disabled:opacity-40">
-                {busy ? "Working…" : account ? `Pay ${selected.price} tBNB & ask` : "Enter with passkey first"}
-              </button>
-              {insight && <div className="mt-4 whitespace-pre-wrap rounded-xl border border-slate-800 bg-[#0B1120] p-4 text-sm leading-6">{insight}</div>}
+            )}
+            <p className="mt-3 text-center text-xs text-slate-400">Tap a dataset to open its query board. No long scrolling.</p>
+          </section>
+        )}
+
+        {tab === "query" && (
+          <section className="mx-auto mt-8 max-w-xl rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
+            <label className="block"><span className={labelCls}>Dataset</span>
+              <select className={inputCls} value={selected.id} onChange={(e) => { const d = datasets.find((x) => x.id === e.target.value); if (d) { setSelected(d); setInsight(null); } }}>
+                {datasets.map((d) => <option key={d.id} value={d.id}>{d.name} · {d.price} tBNB/question</option>)}
+              </select></label>
+            <p className="mt-3 text-sm leading-6 text-slate-300">{selected.description}</p>
+            <p className="mt-1 text-xs text-slate-400">{selected.category} · {selected.records} · sealed in the enclave</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {["What is the biggest pattern in this data?", "What stands out most, and why does it matter?", "What should a researcher watch or do next based on this?"].map((q) => (
+                <button key={q} onClick={() => setQuestion(q)} className="rounded-full border border-slate-700 px-3 py-1.5 text-xs text-slate-300">{q}</button>
+              ))}
             </div>
+            <textarea className={`${inputCls} mt-3 min-h-24`} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask anything this dataset can answer…" />
+            <button disabled={!account || busy} onClick={() => void ask()}
+              className="mt-3 w-full rounded-full bg-cyan-400 py-3.5 font-semibold text-slate-950 disabled:opacity-40">
+              {busy ? "Working…" : account ? `Pay ${selected.price} tBNB & ask` : "Enter with passkey first"}
+            </button>
+            {insight && <div className="mt-4 whitespace-pre-wrap rounded-xl border border-slate-800 bg-[#0B1120] p-4 text-sm leading-6">{insight}</div>}
           </section>
         )}
 
@@ -295,6 +327,13 @@ export default function MarketplacePage() {
         )}
 
         {status && <p className="mx-auto mt-6 max-w-xl text-center text-sm leading-6 text-slate-300">{status}</p>}
+        {activity[0] && (
+          <p className="mt-2 text-center text-xs">
+            <a href={`https://testnet.bscscan.com/tx/${activity[0].hash}`} target="_blank" rel="noreferrer" className="font-semibold text-cyan-300">
+              View transaction {activity[0].hash.slice(0, 14)}…{activity[0].hash.slice(-8)} on BscScan testnet ↗
+            </a>
+          </p>
+        )}
       </main>
     </div>
   );
