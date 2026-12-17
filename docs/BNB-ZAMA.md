@@ -20,9 +20,24 @@ score exist without the data existing in public. Remove encryption and the
 use case breaks — exactly the Zama judging test.
 
 ## Architecture
-- contracts/PythiaScore.sol — encrypted feature vault + model computation + paid result access (ACL)
+- contracts/PythiaScore.sol — encrypted feature vault + model computation + paid result access (ACL); inherits `ZamaBscConfig` from `@fhevm/solidity/config/ZamaConfig.sol`
 - Frontend: wallet connect (BNB testnet), @zama-fhe/relayer-sdk for input encryption and user decryption
 - Payment: BNB testnet native / cUSDT wrapper where available; escrow released on result delivery
+
+## BSC testnet wiring (already published — no need to wait for the workshop)
+Zama's protocol addresses for BNB Smart Chain testnet (chain 97) are live in
+the official docs (docs.zama.org/protocol/addresses), and the Hardhat tutorial
+confirms `ZamaBscConfig` as the single-chain-family config for BSC:
+- ACL: 0x9Adac873Ae2f737AF011f0778305Cff0B220ac36
+- FHEVM executor: 0x24f6bBCd97E2FE90E43cb9C32B89A9828d8Ece08
+- Input verifier: 0xDd378841F0125656b97818d9d371e1027Df4c424
+- KMS verifier: 0x1F7CAD0c05fDED5F988683AdfDB4F242b310cdcB
+- Protocol config: 0xC320dd3d4e15D8E4c20dff42fE09Aa936A88b3ED
+- Relayer (testnet group): https://relayer.testnet.zama.org
+- Workshop: Tue Dec 22, 11:00 CET (= 11:00 WAT), registration via Zama's Season 6 post
+
+So the contract can be mock-tested locally and deployed to BSC testnet now;
+the workshop is for questions, not a blocker.
 
 ## Build plan
 - Week 1 (Dec 17-24): contract v1, Hardhat FHE mock tests, Zama workshop Dec 22

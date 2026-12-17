@@ -24,7 +24,7 @@ describe("PythiaScore", function () {
     tx = await contract.connect(buyer).buyScore(0, { value: price });
     await tx.wait();
 
-    const handle = await contract.lastScore(buyer.address);
+    const handle = await contract.scores(0, buyer.address);
     const clear = await hre.fhevm.userDecryptEuint(FhevmType.euint64, handle, addr, buyer as any);
     // score = 3*800 + 2*24 + 500000/100 - 100000/50 = 2400+48+5000-2000 = 5448
     expect(clear).to.eq(5448n);
@@ -44,7 +44,7 @@ describe("PythiaScore", function () {
     await tx.wait();
     tx = await contract.connect(buyer).buyScore(0, { value: 0 });
     await tx.wait();
-    const handle = await contract.lastScore(buyer.address);
+    const handle = await contract.scores(0, buyer.address);
     const clear = await hre.fhevm.userDecryptEuint(FhevmType.euint64, handle, addr, buyer as any);
     expect(clear).to.eq(0n);
   });

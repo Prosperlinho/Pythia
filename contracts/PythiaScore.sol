@@ -2,15 +2,16 @@
 pragma solidity ^0.8.24;
 
 import { FHE, euint64, ebool, externalEuint64 } from "@fhevm/solidity/lib/FHE.sol";
-import { ZamaEthereumConfig } from "@fhevm/solidity/config/ZamaConfig.sol";
-// NOTE: ZamaEthereumConfig covers local mock + Sepolia. For BNB Smart Chain
-// testnet (chain 97) the protocol addresses come from the @zama-fhe/sdk
-// bscTestnet preset / docs.zama.org — swap config before testnet deploy.
+import { ZamaBscConfig } from "@fhevm/solidity/config/ZamaConfig.sol";
+// ZamaBscConfig targets BNB Smart Chain (testnet chain 97 for this entry)
+// and the local FHEVM mock (31337) for Hardhat tests. Protocol addresses for
+// BSC testnet are published at docs.zama.org/protocol/addresses — no need to
+// wait for the Dec 22 workshop to wire this up.
 
 /// @title PythiaScore — confidential ML inference on encrypted financial data
 /// @notice Data owners store encrypted features. Buyers pay for a score.
 ///         The model runs entirely on ciphertexts; only the buyer decrypts.
-contract PythiaScore is ZamaEthereumConfig {
+contract PythiaScore is ZamaBscConfig {
     struct Vault {
         address owner;
         euint64 income;        // monthly income, scaled
@@ -22,11 +23,24 @@ contract PythiaScore is ZamaEthereumConfig {
     }
 
     mapping(uint256 => Vault) public vaults;
-    mapping(address => euint64) public lastScore;
+    /// @notice Latest score handle per vault per buyer, so a buyer can fetch
+    ///         and decrypt their result after the buyScore transaction.
+    mapping(uint256 => mapping(address => euint64)) public scores;
     uint256 public nextVaultId;
 
+    bool private _locked;
+
     event VaultListed(uint256 indexed vaultId, address indexed owner, uint256 priceWei);
+    event VaultPriceChanged(uint256 indexed vaultId, uint256 priceWei);
+    event VaultActiveChanged(uint256 indexed vaultId, bool active);
     event ScoreComputed(uint256 indexed vaultId, address indexed buyer);
+
+    modifier nonReentrant() {
+        require(!_locked, "reentrant");
+        _locked = true;
+        _;
+        _locked = false;
+    }
 
     function listVault(
         externalEuint64 encIncome,
@@ -49,13 +63,36 @@ contract PythiaScore is ZamaEthereumConfig {
         FHE.allowThis(v.debtLoad);
         FHE.allowThis(v.repayment);
         FHE.allowThis(v.tenure);
+        // The owner already knows their own features; let them verify what
+        // is stored. Nobody else gets feature access — buyers only ever
+        // receive the score handle.
+        FHE.allow(v.income, msg.sender);
+        FHE.allow(v.debtLoad, msg.sender);
+        FHE.allow(v.repayment, msg.sender);
+        FHE.allow(v.tenure, msg.sender);
         emit VaultListed(vaultId, msg.sender, priceWei);
+    }
+
+    function setPrice(uint256 vaultId, uint256 priceWei) external {
+        Vault storage v = vaults[vaultId];
+        require(msg.sender == v.owner, "not owner");
+        v.priceWei = priceWei;
+        emit VaultPriceChanged(vaultId, priceWei);
+    }
+
+    function setActive(uint256 vaultId, bool active) external {
+        Vault storage v = vaults[vaultId];
+        require(msg.sender == v.owner, "not owner");
+        v.active = active;
+        emit VaultActiveChanged(vaultId, active);
     }
 
     /// @notice Pay and compute the score on encrypted features.
     /// @dev Model: score = 3*repayment + 2*tenure + income/100 - debtLoad/50 (scaled integers)
-    ///      Result handle is ACL-granted to the buyer only.
-    function buyScore(uint256 vaultId) external payable returns (euint64 score) {
+    ///      Result handle is ACL-granted to the buyer only and stored in
+    ///      `scores[vaultId][buyer]` for later decryption. Overpayment is
+    ///      refunded; the owner receives exactly `priceWei`.
+    function buyScore(uint256 vaultId) external payable nonReentrant returns (euint64 score) {
         Vault storage v = vaults[vaultId];
         require(v.active, "vault inactive");
         require(msg.value >= v.priceWei, "underpaid");
@@ -71,10 +108,17 @@ contract PythiaScore is ZamaEthereumConfig {
 
         FHE.allowThis(score);
         FHE.allow(score, msg.sender); // only the buyer can decrypt
-        lastScore[msg.sender] = score;
+        scores[vaultId][msg.sender] = score;
 
-        (bool ok, ) = v.owner.call{value: msg.value}("");
-        require(ok, "payout failed");
+        if (v.priceWei > 0) {
+            (bool ok, ) = v.owner.call{value: v.priceWei}("");
+            require(ok, "payout failed");
+        }
+        uint256 refund = msg.value - v.priceWei;
+        if (refund > 0) {
+            (bool okRefund, ) = msg.sender.call{value: refund}("");
+            require(okRefund, "refund failed");
+        }
         emit ScoreComputed(vaultId, msg.sender);
     }
 }
