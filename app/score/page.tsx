@@ -114,35 +114,35 @@ export default function ScorePage() {
 
   const field = (label: string, key: keyof typeof form, hint: string) => (
     <label style={{ display: "block", marginBottom: 12 }}>
-      <span style={{ fontSize: 13, color: "#b9a8d9" }}>{label} <span style={{ color: "#7d6fa8" }}>· {hint}</span></span>
+      <span style={{ fontSize: 13, color: "#c9a9a9" }}>{label} <span style={{ color: "#8a6d6d" }}>· {hint}</span></span>
       <input value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })}
         inputMode="decimal"
-        style={{ width: "100%", marginTop: 4, padding: "12px 14px", borderRadius: 12, border: "1px solid #3a2d5e", background: "#17102b", color: "#f3efff", fontSize: 16 }} />
+        style={{ width: "100%", marginTop: 4, padding: "12px 14px", borderRadius: 12, border: "1px solid #4a0e14", background: "#0d0d0d", color: "#f5ecec", fontSize: 16 }} />
     </label>
   );
 
   return (
-    <main style={{ minHeight: "100vh", background: "radial-gradient(1200px 600px at 50% -10%, #2b1a52 0%, #0d0819 55%)", color: "#f3efff", fontFamily: "Georgia, 'Times New Roman', serif", padding: "32px 16px 64px" }}>
+    <main style={{ minHeight: "100vh", background: "radial-gradient(1200px 600px at 50% -10%, #2a0a0e 0%, #050505 55%)", color: "#f5ecec", fontFamily: "Georgia, 'Times New Roman', serif", padding: "32px 16px 64px" }}>
       <div style={{ maxWidth: 640, margin: "0 auto" }}>
-        <p style={{ letterSpacing: 4, fontSize: 12, color: "#c9a86a", textAlign: "center", margin: 0 }}>ΠΥΘΙΑ · THE ORACLE</p>
+        <p style={{ letterSpacing: 4, fontSize: 12, color: "#c0392b", textAlign: "center", margin: 0 }}>ΠΥΘΙΑ · THE ORACLE</p>
         <h1 style={{ textAlign: "center", fontSize: 44, margin: "10px 0 6px", fontWeight: 500 }}>Pythia Score</h1>
-        <p style={{ textAlign: "center", color: "#b9a8d9", fontSize: 17, lineHeight: 1.5, margin: "0 0 8px" }}>
+        <p style={{ textAlign: "center", color: "#c9a9a9", fontSize: 17, lineHeight: 1.5, margin: "0 0 8px" }}>
           Pay for the answer. Never hand over the dataset.<br />
           Confidential ML on encrypted financial data — Zama FHE on BNB Chain.
         </p>
-        <p style={{ textAlign: "center", fontSize: 13, color: "#7d6fa8" }}>
-          Contract <a href={`https://testnet.bscscan.com/address/${CONTRACT}`} style={{ color: "#c9a86a" }}>{CONTRACT.slice(0, 10)}…{CONTRACT.slice(-6)}</a> · BSC testnet
+        <p style={{ textAlign: "center", fontSize: 13, color: "#8a6d6d" }}>
+          Contract <a href={`https://testnet.bscscan.com/address/${CONTRACT}`} style={{ color: "#c0392b" }}>{CONTRACT.slice(0, 10)}…{CONTRACT.slice(-6)}</a> · BSC testnet
         </p>
 
         {!account ? (
-          <button onClick={connect} style={{ display: "block", margin: "28px auto", padding: "16px 34px", borderRadius: 999, border: "none", background: "linear-gradient(135deg,#c9a86a,#a67c3d)", color: "#17102b", fontSize: 17, fontWeight: 700, cursor: "pointer" }}>
+          <button onClick={connect} style={{ display: "block", margin: "28px auto", padding: "16px 34px", borderRadius: 999, border: "none", background: "linear-gradient(135deg,#c0392b,#6e1423)", color: "#0d0d0d", fontSize: 17, fontWeight: 700, cursor: "pointer" }}>
             Connect wallet
           </button>
         ) : (
           <p style={{ textAlign: "center", color: "#8fe3b0", fontSize: 14 }}>Connected {account.slice(0, 8)}…{account.slice(-6)}</p>
         )}
 
-        <section style={{ background: "rgba(23,16,43,.75)", border: "1px solid #3a2d5e", borderRadius: 20, padding: 22, marginTop: 20 }}>
+        <section style={{ background: "rgba(13,13,13,.82)", border: "1px solid #4a0e14", borderRadius: 20, padding: 22, marginTop: 20 }}>
           <h2 style={{ marginTop: 0, fontSize: 22, fontWeight: 500 }}>1 · List your encrypted vault</h2>
           {field("Monthly income", "income", "scaled units")}
           {field("Total debt", "debt", "scaled units")}
@@ -150,34 +150,34 @@ export default function ScorePage() {
           {field("History length", "tenure", "months")}
           {field("Price per score", "price", "tBNB")}
           <button disabled={!account || busy} onClick={listVault}
-            style={{ width: "100%", padding: 15, borderRadius: 999, border: "none", background: account && !busy ? "linear-gradient(135deg,#7b5cd6,#54349e)" : "#33265a", color: "#fff", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>
+            style={{ width: "100%", padding: 15, borderRadius: 999, border: "none", background: account && !busy ? "linear-gradient(135deg,#8e1b2f,#4a0e14)" : "#2a1215", color: "#fff", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>
             {busy ? "Working…" : "Encrypt & list vault"}
           </button>
         </section>
 
-        <section style={{ background: "rgba(23,16,43,.75)", border: "1px solid #3a2d5e", borderRadius: 20, padding: 22, marginTop: 16 }}>
+        <section style={{ background: "rgba(13,13,13,.82)", border: "1px solid #4a0e14", borderRadius: 20, padding: 22, marginTop: 16 }}>
           <h2 style={{ marginTop: 0, fontSize: 22, fontWeight: 500 }}>2 · Ask the oracle</h2>
           <label style={{ display: "block", marginBottom: 12 }}>
-            <span style={{ fontSize: 13, color: "#b9a8d9" }}>Vault ID</span>
+            <span style={{ fontSize: 13, color: "#c9a9a9" }}>Vault ID</span>
             <input value={vaultId} onChange={(e) => setVaultId(e.target.value)} inputMode="numeric"
-              style={{ width: "100%", marginTop: 4, padding: "12px 14px", borderRadius: 12, border: "1px solid #3a2d5e", background: "#17102b", color: "#f3efff", fontSize: 16 }} />
+              style={{ width: "100%", marginTop: 4, padding: "12px 14px", borderRadius: 12, border: "1px solid #4a0e14", background: "#0d0d0d", color: "#f5ecec", fontSize: 16 }} />
           </label>
           <button disabled={!account || busy} onClick={buyAndDecrypt}
-            style={{ width: "100%", padding: 15, borderRadius: 999, border: "none", background: account && !busy ? "linear-gradient(135deg,#c9a86a,#a67c3d)" : "#33265a", color: "#17102b", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>
+            style={{ width: "100%", padding: 15, borderRadius: 999, border: "none", background: account && !busy ? "linear-gradient(135deg,#c0392b,#6e1423)" : "#2a1215", color: "#0d0d0d", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>
             {busy ? "Working…" : "Pay & reveal my score"}
           </button>
           {score !== null && (
             <div style={{ textAlign: "center", marginTop: 20 }}>
-              <div style={{ fontSize: 13, letterSpacing: 3, color: "#c9a86a" }}>THE ORACLE SPEAKS</div>
+              <div style={{ fontSize: 13, letterSpacing: 3, color: "#c0392b" }}>THE ORACLE SPEAKS</div>
               <div style={{ fontSize: 72, lineHeight: 1.1 }}>{score}</div>
-              <div style={{ color: "#b9a8d9", fontSize: 14 }}>computed on encrypted data · decrypted only by you</div>
+              <div style={{ color: "#c9a9a9", fontSize: 14 }}>computed on encrypted data · decrypted only by you</div>
             </div>
           )}
         </section>
 
-        <p style={{ color: "#b9a8d9", fontSize: 14, lineHeight: 1.6, marginTop: 18, textAlign: "center" }}>{status}</p>
-        <p style={{ color: "#7d6fa8", fontSize: 12, textAlign: "center" }}>
-          Need tBNB? <a href="https://testnet.bnbchain.org/faucet-smart" style={{ color: "#c9a86a" }}>BNB testnet faucet</a>
+        <p style={{ color: "#c9a9a9", fontSize: 14, lineHeight: 1.6, marginTop: 18, textAlign: "center" }}>{status}</p>
+        <p style={{ color: "#8a6d6d", fontSize: 12, textAlign: "center" }}>
+          Need tBNB? <a href="https://testnet.bnbchain.org/faucet-smart" style={{ color: "#c0392b" }}>BNB testnet faucet</a>
         </p>
       </div>
     </main>
