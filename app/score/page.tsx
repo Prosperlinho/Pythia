@@ -126,6 +126,18 @@ export default function ScorePage() {
     return { signer, sdk: new ZamaSDK(config), contract: new ethers.Contract(CONTRACT, ABI, signer) };
   }
 
+  async function claimFaucet() {
+    setBusy(true);
+    try {
+      const res = await fetch("/api/faucet", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ address: account }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Claim failed");
+      setStatus(`Sent ${data.amount} tBNB to your wallet. You're ready to publish and query.`);
+      void loadBalance(account);
+    } catch (err) { setStatus(err instanceof Error ? err.message : "Claim failed"); }
+    finally { setBusy(false); }
+  }
+
   async function withdraw() {
     if (!ethers.isAddress(sendTo) || !(Number(sendAmt) > 0)) { setStatus("Enter a valid address and amount to withdraw."); return; }
     setBusy(true);
@@ -236,7 +248,8 @@ export default function ScorePage() {
                   <div className="mt-3 text-xs leading-5 text-[#c9a9a9]">
                     <p>Copy your address and claim free tBNB:</p>
                     <button onClick={() => void navigator.clipboard.writeText(account)} className="mt-1 w-full break-all rounded-lg bg-black px-3 py-2 text-left text-[#f5ecec]">{account} ⧉</button>
-                    <a href="https://testnet.bnbchain.org/faucet-smart" target="_blank" rel="noreferrer" className="mt-2 inline-block font-semibold text-[#e0657a]">Open BNB testnet faucet →</a>
+                    <button disabled={busy} onClick={() => void claimFaucet()} className="mt-2 w-full rounded-lg bg-[#6e1423] py-2.5 text-xs font-semibold text-white disabled:opacity-50">{busy ? "Sending tBNB…" : "Get free 0.005 tBNB from Pythia"}</button>
+                    <a href="https://testnet.bnbchain.org/faucet-smart" target="_blank" rel="noreferrer" className="mt-2 inline-block font-semibold text-[#e0657a]">Or use the BNB testnet faucet →</a>
                   </div>
                 )}
                 {panel === "withdraw" && (
