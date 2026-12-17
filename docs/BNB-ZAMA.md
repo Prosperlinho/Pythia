@@ -44,3 +44,9 @@ the workshop is for questions, not a blocker.
 - Week 2 (Dec 25-31): BNB testnet deploy, frontend encrypt/decrypt flow, payment
 - Week 3 (Jan 1-8): premium UI, demo dataset, docs
 - Week 4 (Jan 9-15): 3-min video, X thread, HackQuest submission
+
+## Deployment (BSC testnet, chain 97)
+- PythiaScore: 0xCa56268d6784a992cBCFAdC201291bEd5038a862
+- Deploy tx: 0x9b4efc5f3b4c046919504f444056721790ce52ffa8c3013241f9cf74a38374c7
+- Explorer: https://testnet.bscscan.com/address/0xCa56268d6784a992cBCFAdC201291bEd5038a862
+- Deployed 2026-12-17 from a throwaway testnet wallet.
