@@ -18,6 +18,7 @@ const labelCls = "mb-1 block text-[13px] text-slate-300";
 export default function MarketplacePage() {
   const [tab, setTab] = useState<Tab>("explorer");
   const [account, setAccount] = useState("");
+  const [hydrated, setHydrated] = useState(false);
   const [mode, setMode] = useState<"none" | "external" | "passkey">("none");
   const [balance, setBalance] = useState<string | null>(null);
   const [walletOpen, setWalletOpen] = useState(false);
@@ -202,7 +203,9 @@ export default function MarketplacePage() {
             ))}
           </nav>
           <div className="relative order-2 ml-auto sm:order-3" ref={menuRef}>
-            {account ? (
+            {!hydrated ? (
+              <span className="inline-block h-9 w-24 animate-pulse rounded-full border border-slate-800 bg-slate-900" aria-label="Loading wallet" />
+            ) : account ? (
               <button onClick={() => setWalletOpen(!walletOpen)} className="rounded-full border border-slate-700 px-4 py-2 text-sm font-semibold hover:border-cyan-400">
                 Wallet ▾
               </button>
@@ -242,9 +245,14 @@ export default function MarketplacePage() {
                   <div className="mt-3 border-t border-slate-800 pt-3">
                     <p className="text-xs font-semibold text-slate-400">Recent activity</p>
                     {activity.map((a) => (
-                      <a key={a.hash} href={`https://testnet.bscscan.com/tx/${a.hash}`} target="_blank" rel="noreferrer" className="mt-2 block rounded-lg bg-[#0B1120] p-2 text-xs hover:border-cyan-400">
-                        <span className="block text-slate-200">{a.label} · {a.time}</span>
-                        <span className="block break-all text-cyan-300">Tx {a.hash.slice(0, 14)}…{a.hash.slice(-8)} ↗ BscScan</span>
+                      <a key={a.hash} href={`https://testnet.bscscan.com/tx/${a.hash}`} target="_blank" rel="noreferrer"
+                        className="mt-2 flex items-center gap-3 rounded-xl bg-[#0B1120] p-3 hover:bg-slate-800">
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cyan-400/15 text-cyan-300">↑</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium text-slate-100">{a.label}</span>
+                          <span className="block text-xs text-slate-400">{a.time} · {a.hash.slice(0, 10)}…{a.hash.slice(-6)}</span>
+                        </span>
+                        <span className="text-xs font-semibold text-cyan-300">BscScan ↗</span>
                       </a>
                     ))}
                   </div>
@@ -335,13 +343,6 @@ export default function MarketplacePage() {
         )}
 
         {status && <p className="mx-auto mt-6 max-w-xl text-center text-sm leading-6 text-slate-300">{status}</p>}
-        {activity[0] && (
-          <p className="mt-2 text-center text-xs">
-            <a href={`https://testnet.bscscan.com/tx/${activity[0].hash}`} target="_blank" rel="noreferrer" className="font-semibold text-cyan-300">
-              View transaction {activity[0].hash.slice(0, 14)}…{activity[0].hash.slice(-8)} on BscScan testnet ↗
-            </a>
-          </p>
-        )}
       </main>
     </div>
   );
