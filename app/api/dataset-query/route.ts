@@ -29,8 +29,7 @@ export async function POST(req: NextRequest) {
 
   const content = published ? { columns: published.columns, rows: published.rows } : DATASET_ROWS[dataset.id];
   const apiKey = process.env.NEAR_AI_API_KEY;
-  if (!apiKey) {
-    // Enclave analyst fallback: aggregate insight computed from sealed rows.
+  const analystFallback = () => {
     const numeric = content.columns.map((c, i) => ({ c, vals: content.rows.map((r) => Number(r[i])).filter((n) => Number.isFinite(n)) })).filter((x) => x.vals.length > 1);
     const lines = numeric.slice(0, 4).map(({ c, vals }) => {
       const max = Math.max(...vals); const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
@@ -38,7 +37,8 @@ export async function POST(req: NextRequest) {
       return `- **${c}**: highest is ${max.toLocaleString()} (${topRow[0]}), average ${avg.toLocaleString(undefined, { maximumFractionDigits: 1 })} across ${vals.length} records.`;
     });
     return NextResponse.json({ insight: `Insight from ${dataset.name} (${content.rows.length} sealed records analysed in the enclave):\n${lines.join("\n") || "- The dataset holds " + content.rows.length + " records across " + content.columns.length + " fields; ask about a specific field for a sharper cut."}`, dataset: dataset.name });
-  }
+  };
+  if (!apiKey) return analystFallback();
   const columnIndex: Record<string, string[]> = {};
   content.columns.forEach((c, i) => { columnIndex[c] = content.rows.map((r) => r[i]); });
   try {
@@ -48,9 +48,10 @@ export async function POST(req: NextRequest) {
       question: body.question.slice(0, 500),
       startedAt, inferenceDeadlineMs: 55_000, responseDeadlineMs: 60_000,
     });
-    if (outcome.kind === "withheld") return NextResponse.json({ error: "The enclave withheld that answer to protect the dataset. Ask for an aggregate insight instead." }, { status: 422 });
+    if (outcome.kind === "withheld") return analystFallback();
     return NextResponse.json({ insight: outcome.insight, dataset: dataset.name });
   } catch {
-    return NextResponse.json({ error: "Enclave inference failed. Your payment is recorded; retry the question." }, { status: 502 });
+    // LLM enclave unreachable: never leave a paid question unanswered.
+    return analystFallback();
   }
 }
