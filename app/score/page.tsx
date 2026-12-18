@@ -63,6 +63,37 @@ export default function MarketplacePage() {
     }).catch(() => {});
   }, []);
   useEffect(() => { if (account) void loadBalance(account); }, [account, loadBalance]);
+  // Record incoming tBNB: watch balance, then scan recent blocks for the transfer.
+  useEffect(() => {
+    if (!account) return;
+    let last: bigint | null = null;
+    let stopped = false;
+    const tick = async () => {
+      try {
+        const bal = await provider().getBalance(account);
+        if (last !== null && bal > last) {
+          const diff = ethers.formatEther(bal - last);
+          let hash = "";
+          const latest = await provider().getBlockNumber();
+          for (let b = latest; b > Math.max(0, latest - 30) && !hash; b--) {
+            const block = await provider().getBlock(b, true);
+            const tx = block?.prefetchedTransactions?.find((x) => x.to?.toLowerCase() === account.toLowerCase() && x.value > 0n);
+            if (tx) hash = tx.hash;
+          }
+          if (!stopped) {
+            recordTx(`Received ${Number(diff).toFixed(4)} tBNB`, hash || `incoming-${Date.now()}`);
+            setStatus(`Received ${Number(diff).toFixed(4)} tBNB.`);
+          }
+        }
+        last = bal;
+        if (!stopped) setBalance(Number(ethers.formatEther(bal)).toFixed(4));
+      } catch { /* RPC hiccup, next tick retries */ }
+    };
+    void tick();
+    const id = setInterval(() => void tick(), 12000);
+    return () => { stopped = true; clearInterval(id); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [account]);
   useEffect(() => {
     if (!walletOpen) return;
     const close = (e: MouseEvent) => { if (menuRef.current && !menuRef.current.contains(e.target as Node)) setWalletOpen(false); };
@@ -192,7 +223,7 @@ export default function MarketplacePage() {
       <header className="sticky top-0 z-40 border-b border-slate-800 bg-[#0B1120]/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5" aria-label="Pythia home">
-            <Image src="/logo-mark.png" alt="" width={28} height={28} className="rounded-md" />
+            <Image src="/logo-mark.png" alt="" width={32} height={32} className="size-8 object-contain" priority />
             <span className="font-semibold">Pythia</span>
           </Link>
           <nav className="order-3 flex w-full gap-1 rounded-full border border-slate-800 bg-slate-900 p-1 sm:order-2 sm:ml-4 sm:w-auto" aria-label="Marketplace">
@@ -244,7 +275,7 @@ export default function MarketplacePage() {
                     {activity.map((a) => (
                       <a key={a.hash} href={`https://testnet.bscscan.com/tx/${a.hash}`} target="_blank" rel="noreferrer"
                         className="mt-2 flex items-center gap-3 rounded-xl bg-[#0B1120] p-3 hover:bg-slate-800">
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cyan-400/15 text-cyan-300">↑</span>
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cyan-400/15 text-cyan-300">{a.label.startsWith("Received") ? "↓" : "↑"}</span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-medium text-slate-100">{a.label}</span>
                           <span className="block text-xs text-slate-400">{a.time} · {a.hash.slice(0, 10)}…{a.hash.slice(-6)}</span>
