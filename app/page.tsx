@@ -185,12 +185,12 @@ export default function LandingPage() {
 
       {showWalletChoice && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 px-4" role="dialog" aria-modal="true" aria-label="Choose wallet">
-          <div className="w-full max-w-sm rounded-2xl border border-[#4a0e14] bg-[#0d0507] p-5 text-[#f5ecec] shadow-2xl">
+          <div className="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-5 text-slate-50 shadow-2xl">
             <h2 className="text-lg font-semibold">Open Marketplace</h2>
-            <p className="mt-1 text-sm text-[#c9a9a9]">Pythia runs on BNB Chain. Connect a browser EVM wallet, or enter with a passkey — your wallet is created automatically and every transaction is signed with your passkey.</p>
-            <button type="button" onClick={() => void connectEvmAndOpen()} className="mt-4 w-full rounded-full bg-[#6e1423] py-3 font-semibold text-white hover:bg-[#8e1b2f]">Browser EVM wallet</button>
-            <button type="button" onClick={() => void enterWithPasskeyAndOpen()} className="mt-2 w-full rounded-full border border-[#8e1b2f]/60 py-3 font-semibold hover:bg-[#6e1423]/20">Enter with passkey</button>
-            <button type="button" onClick={() => setShowWalletChoice(false)} className="mt-2 w-full py-2 text-xs text-[#8a6d6d]">Cancel</button>
+            <p className="mt-1 text-sm text-slate-300">Pythia runs on BNB Chain. Connect a browser EVM wallet, or enter with a passkey — your wallet is created automatically and every transaction is signed with your passkey.</p>
+            <button type="button" onClick={() => void connectEvmAndOpen()} className="mt-4 w-full rounded-full bg-cyan-400 py-3 font-semibold text-slate-950 hover:bg-cyan-300">Browser EVM wallet</button>
+            <button type="button" onClick={() => void enterWithPasskeyAndOpen()} className="mt-2 w-full rounded-full border border-slate-700 py-3 font-semibold hover:border-cyan-400">Enter with passkey</button>
+            <button type="button" onClick={() => setShowWalletChoice(false)} className="mt-2 w-full py-2 text-xs text-slate-400">Cancel</button>
           </div>
         </div>
       )}

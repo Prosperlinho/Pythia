@@ -17,9 +17,8 @@ const labelCls = "mb-1 block text-[13px] text-slate-300";
 
 export default function MarketplacePage() {
   const [tab, setTab] = useState<Tab>("explorer");
-  const [account, setAccount] = useState("");
-  const [hydrated, setHydrated] = useState(false);
-  const [mode, setMode] = useState<"none" | "external" | "passkey">("none");
+  const [account, setAccount] = useState(() => (typeof window !== "undefined" ? passkeyAddress() ?? "" : ""));
+  const [mode, setMode] = useState<"none" | "external" | "passkey">(() => (typeof window !== "undefined" && passkeyAddress() ? "passkey" : "none"));
   const [balance, setBalance] = useState<string | null>(null);
   const [walletOpen, setWalletOpen] = useState(false);
   const [panel, setPanel] = useState<"receive" | "send" | null>(null);
@@ -193,7 +192,7 @@ export default function MarketplacePage() {
       <header className="sticky top-0 z-40 border-b border-slate-800 bg-[#0B1120]/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5" aria-label="Pythia home">
-            <Image src="/pythia-mark.png" alt="" width={28} height={28} className="rounded-md" />
+            <Image src="/logo-mark.png" alt="" width={28} height={28} className="rounded-md" />
             <span className="font-semibold">Pythia</span>
           </Link>
           <nav className="order-3 flex w-full gap-1 rounded-full border border-slate-800 bg-slate-900 p-1 sm:order-2 sm:ml-4 sm:w-auto" aria-label="Marketplace">
@@ -203,9 +202,7 @@ export default function MarketplacePage() {
             ))}
           </nav>
           <div className="relative order-2 ml-auto sm:order-3" ref={menuRef}>
-            {!hydrated ? (
-              <span className="inline-block h-9 w-24 animate-pulse rounded-full border border-slate-800 bg-slate-900" aria-label="Loading wallet" />
-            ) : account ? (
+            {account ? (
               <button onClick={() => setWalletOpen(!walletOpen)} className="rounded-full border border-slate-700 px-4 py-2 text-sm font-semibold hover:border-cyan-400">
                 Wallet ▾
               </button>
