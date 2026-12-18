@@ -33,7 +33,9 @@ export async function POST(req: NextRequest) {
   const analystFallback = () => {
     // Question-aware aggregate analyst over the sealed rows.
     const q = (body.question ?? "").toLowerCase();
-    const numeric = content.columns.map((c, i) => ({ c, i, vals: content.rows.map((r) => Number(r[i])).filter((n) => Number.isFinite(n)) })).filter((x) => x.vals.length > 1);
+    // Year is a label, not a signal: without this, pattern answers cite
+    // "year: 2026 vs 2022.6 average" alongside the real money fields.
+    const numeric = content.columns.map((c, i) => ({ c, i, vals: content.rows.map((r) => Number(r[i])).filter((n) => Number.isFinite(n)) })).filter((x) => x.vals.length > 1 && x.c !== "year");
     const label = (r: string[]) => r[0];
     const fmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 1 });
     const stat = ({ c, i, vals }: typeof numeric[number]) => {
@@ -46,8 +48,11 @@ export async function POST(req: NextRequest) {
     const stats = numeric.map(stat).sort((a, b) => b.spread - a.spread);
     let insight: string;
     if (/\b(watch|next|recommend|should|action)\b/.test(q)) {
-      const s = stats[0];
-      insight = `What to watch in ${dataset.name}:\n- ${label(s.top)} leads on ${s.c} at ${fmt(s.max)}, far above the ${fmt(s.avg)} average — that gap is where the risk/opportunity sits.\n- ${label(s.bottom)} is the outlier at the other end (${fmt(s.min)}); if it moves toward the average, the whole picture changes.\n- Next step: track ${s.c} for ${label(s.top)} first; it drives the dataset more than any other record.`;
+      // Watch = the second-sharpest field plus the low-end mover, so it never
+      // just repeats the standout answer's headline record.
+      const s = stats[1] ?? stats[0];
+      const head = stats[0];
+      insight = `What to watch in ${dataset.name}:\n- ${s.c} is the field to track: ${label(s.top)} sits at ${fmt(s.max)} against a ${fmt(s.avg)} average, while ${label(s.bottom)} is down at ${fmt(s.min)}.\n- If ${label(s.bottom)} moves toward that average, the ${s.c} picture flips first — before the headline ${head.c} number moves.\n- Next step: watch ${label(s.bottom)} on ${s.c}; it is the early-warning record in this dataset.`;
     } else if (/\b(pattern|trend|biggest|overall|summary)\b/.test(q)) {
       const lines = stats.slice(0, 3).map((s) => `- ${s.c}: ${label(s.top)} tops at ${fmt(s.max)} vs ${fmt(s.avg)} average; ${label(s.bottom)} sits lowest at ${fmt(s.min)}.`);
       insight = `Biggest pattern in ${dataset.name}: the data is concentrated, not even.\n${lines.join("\n")}\nOne or two records dominate every key field — that concentration is the story.`;
