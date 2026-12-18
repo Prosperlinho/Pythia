@@ -285,7 +285,7 @@ export default function MarketplacePage() {
                     ))}
                   </div>
                 )}
-                <button onClick={disconnect} className="mt-3 w-full py-1 text-xs text-slate-400">Disconnect</button>
+                <div className="sticky bottom-0 -mx-4 -mb-4 mt-3 border-t border-slate-800 bg-slate-900 px-4 py-3"><button onClick={disconnect} className="w-full rounded-xl border border-slate-700 py-2.5 text-sm font-semibold text-slate-300">Disconnect</button></div>
               </div>
             )}
           </div>

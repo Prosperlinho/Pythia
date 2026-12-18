@@ -44,13 +44,13 @@ export async function POST(req: NextRequest) {
     };
     const stats = numeric.map(stat).sort((a, b) => b.spread - a.spread);
     let insight: string;
-    if (/watch|next|do|recommend|should/.test(q)) {
+    if (/\b(watch|next|recommend|should|action)\b/.test(q)) {
       const s = stats[0];
       insight = `What to watch in ${dataset.name}:\n- ${label(s.top)} leads on ${s.c} at ${fmt(s.max)}, far above the ${fmt(s.avg)} average — that gap is where the risk/opportunity sits.\n- ${label(s.bottom)} is the outlier at the other end (${fmt(s.min)}); if it moves toward the average, the whole picture changes.\n- Next step: track ${s.c} for ${label(s.top)} first; it drives the dataset more than any other record.`;
-    } else if (/pattern|trend|biggest|overall|summary/.test(q)) {
+    } else if (/\b(pattern|trend|biggest|overall|summary)\b/.test(q)) {
       const lines = stats.slice(0, 3).map((s) => `- ${s.c}: ${label(s.top)} tops at ${fmt(s.max)} vs ${fmt(s.avg)} average; ${label(s.bottom)} sits lowest at ${fmt(s.min)}.`);
       insight = `Biggest pattern in ${dataset.name}: the data is concentrated, not even.\n${lines.join("\n")}\nOne or two records dominate every key field — that concentration is the story.`;
-    } else if (/stand|matter|important|risk|danger/.test(q)) {
+    } else if (/\b(stand|stands|matter|matters|important|risk|danger)\b/.test(q)) {
       const s = stats[0];
       insight = `What stands out in ${dataset.name}: ${label(s.top)} on ${s.c} (${fmt(s.max)} vs ${fmt(s.avg)} average).\nWhy it matters: when one record is this far from the rest, averages lie — decisions based on the mean will miss where the real exposure is. ${label(s.bottom)} (${fmt(s.min)}) shows the opposite extreme, so the range, not the average, is the honest number.`;
     } else {
