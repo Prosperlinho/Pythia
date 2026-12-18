@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ethers } from "ethers";
 import { DATASETS, DATASET_ROWS } from "@/lib/datasets";
+import { REAL_ROWS } from "@/lib/realData";
 import { findPublished } from "@/app/api/datasets/route";
 import { answerPrivately } from "@/lib/privateAnswer";
 
@@ -27,7 +28,7 @@ export async function POST(req: NextRequest) {
   if (!receipt || receipt.status !== 1) return NextResponse.json({ error: "Payment not confirmed yet. Wait a few seconds and retry." }, { status: 402 });
   usedTx.add(body.txHash);
 
-  const content = published ? { columns: published.columns, rows: published.rows } : DATASET_ROWS[dataset.id];
+  const content = published ? { columns: published.columns, rows: published.rows } : (REAL_ROWS[dataset.id] ?? DATASET_ROWS[dataset.id]);
   const apiKey = process.env.NEAR_AI_API_KEY;
   const analystFallback = () => {
     // Question-aware aggregate analyst over the sealed rows.
