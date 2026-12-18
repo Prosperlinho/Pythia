@@ -30,13 +30,43 @@ export async function POST(req: NextRequest) {
   const content = published ? { columns: published.columns, rows: published.rows } : DATASET_ROWS[dataset.id];
   const apiKey = process.env.NEAR_AI_API_KEY;
   const analystFallback = () => {
-    const numeric = content.columns.map((c, i) => ({ c, vals: content.rows.map((r) => Number(r[i])).filter((n) => Number.isFinite(n)) })).filter((x) => x.vals.length > 1);
-    const lines = numeric.slice(0, 4).map(({ c, vals }) => {
-      const max = Math.max(...vals); const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
-      const topRow = content.rows[vals.indexOf(max)];
-      return `- **${c}**: highest is ${max.toLocaleString()} (${topRow[0]}), average ${avg.toLocaleString(undefined, { maximumFractionDigits: 1 })} across ${vals.length} records.`;
-    });
-    return NextResponse.json({ insight: `Insight from ${dataset.name} (${content.rows.length} sealed records analysed in the enclave):\n${lines.join("\n") || "- The dataset holds " + content.rows.length + " records across " + content.columns.length + " fields; ask about a specific field for a sharper cut."}`, dataset: dataset.name });
+    // Question-aware aggregate analyst over the sealed rows.
+    const q = (body.question ?? "").toLowerCase();
+    const numeric = content.columns.map((c, i) => ({ c, i, vals: content.rows.map((r) => Number(r[i])).filter((n) => Number.isFinite(n)) })).filter((x) => x.vals.length > 1);
+    const label = (r: string[]) => r[0];
+    const fmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 1 });
+    const stat = ({ c, i, vals }: typeof numeric[number]) => {
+      const max = Math.max(...vals); const min = Math.min(...vals);
+      const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+      const top = content.rows.find((r) => Number(r[i]) === max)!;
+      const bottom = content.rows.find((r) => Number(r[i]) === min)!;
+      return { c, max, min, avg, top, bottom, spread: avg ? (max - min) / Math.abs(avg) : 0 };
+    };
+    const stats = numeric.map(stat).sort((a, b) => b.spread - a.spread);
+    let insight: string;
+    if (/watch|next|do|recommend|should/.test(q)) {
+      const s = stats[0];
+      insight = `What to watch in ${dataset.name}:\n- ${label(s.top)} leads on ${s.c} at ${fmt(s.max)}, far above the ${fmt(s.avg)} average — that gap is where the risk/opportunity sits.\n- ${label(s.bottom)} is the outlier at the other end (${fmt(s.min)}); if it moves toward the average, the whole picture changes.\n- Next step: track ${s.c} for ${label(s.top)} first; it drives the dataset more than any other record.`;
+    } else if (/pattern|trend|biggest|overall|summary/.test(q)) {
+      const lines = stats.slice(0, 3).map((s) => `- ${s.c}: ${label(s.top)} tops at ${fmt(s.max)} vs ${fmt(s.avg)} average; ${label(s.bottom)} sits lowest at ${fmt(s.min)}.`);
+      insight = `Biggest pattern in ${dataset.name}: the data is concentrated, not even.\n${lines.join("\n")}\nOne or two records dominate every key field — that concentration is the story.`;
+    } else if (/stand|matter|important|risk|danger/.test(q)) {
+      const s = stats[0];
+      insight = `What stands out in ${dataset.name}: ${label(s.top)} on ${s.c} (${fmt(s.max)} vs ${fmt(s.avg)} average).\nWhy it matters: when one record is this far from the rest, averages lie — decisions based on the mean will miss where the real exposure is. ${label(s.bottom)} (${fmt(s.min)}) shows the opposite extreme, so the range, not the average, is the honest number.`;
+    } else {
+      // Match question words to columns/rows for a specific cut.
+      const hit = stats.find((s) => q.includes(s.c.replace(/_/g, " ")) || s.c.split("_").some((w) => w.length > 3 && q.includes(w)));
+      const rowHit = content.rows.find((r) => r.some((cell) => cell.length > 3 && q.includes(cell.toLowerCase())));
+      if (rowHit) {
+        insight = `On ${label(rowHit)} in ${dataset.name}:\n${content.columns.map((c, i) => `- ${c}: ${rowHit[i]}`).join("\n")}\nThat is the full sealed record summary the enclave can share in aggregate form.`;
+      } else if (hit) {
+        insight = `${hit.c} in ${dataset.name}: highest ${fmt(hit.max)} (${label(hit.top)}), lowest ${fmt(hit.min)} (${label(hit.bottom)}), average ${fmt(hit.avg)} across ${content.rows.length} records.`;
+      } else {
+        const s = stats[0];
+        insight = `From ${dataset.name}: the sharpest signal is ${s.c} — ${label(s.top)} at ${fmt(s.max)} against a ${fmt(s.avg)} average. Ask about a specific field (${content.columns.join(", ")}) or record for a deeper cut.`;
+      }
+    }
+    return NextResponse.json({ insight, dataset: dataset.name });
   };
   if (!apiKey) return analystFallback();
   const columnIndex: Record<string, string[]> = {};

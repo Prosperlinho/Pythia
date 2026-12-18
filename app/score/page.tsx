@@ -244,7 +244,7 @@ export default function MarketplacePage() {
               </div>
             )}
             {account && walletOpen && (
-              <div className="absolute right-0 top-full z-50 mt-2 w-[min(92vw,340px)] rounded-2xl border border-slate-700 bg-slate-900 p-4 shadow-2xl">
+              <div className="absolute right-0 top-full z-50 mt-2 max-h-[75vh] w-[min(92vw,340px)] overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-4 shadow-2xl">
                 <p className="text-xs text-slate-400">{mode === "passkey" ? "Passkey wallet" : "Browser wallet"} · BNB Chain testnet</p>
                 <p className="mt-1 break-all text-xs text-slate-300">{account}</p>
                 <p className="mt-3 text-2xl font-semibold">{balance ?? "…"} <span className="text-sm text-slate-400">tBNB</span></p>
@@ -293,10 +293,6 @@ export default function MarketplacePage() {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6">
-        <h1 className="text-3xl font-bold sm:text-4xl">Sell insights from your data. Never the data itself.</h1>
-        <p className="mt-2 max-w-2xl leading-6 text-slate-300">
-          Pythia is a marketplace of private data vaults. Owners set a price per question, buyers pay in BNB and get an AI answer from the enclave — the source files never leave the vault.
-        </p>
 
         {tab === "explorer" && (
           <section className="mx-auto mt-8 max-w-xl">
