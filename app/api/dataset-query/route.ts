@@ -4,6 +4,7 @@ import { DATASETS, DATASET_ROWS } from "@/lib/datasets";
 import { REAL_ROWS } from "@/lib/realData";
 import { findPublished } from "@/app/api/datasets/route";
 import { answerPrivately } from "@/lib/privateAnswer";
+import { answerWithFreeProviders, hasFreeProvider } from "@/lib/freeInference";
 
 // Buy an insight, never the dataset: verify the tBNB payment on BSC testnet,
 // then answer inside the AI enclave from the sealed rows.
@@ -74,7 +75,19 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json({ insight, dataset: dataset.name });
   };
-  if (!apiKey) return analystFallback();
+  // Fallback chain after the attested enclave: aggregate-only free LLM
+  // providers (raw rows never leave Pythia), then the template analyst.
+  // A paid question is never left unanswered.
+  const freeFallback = async () => {
+    const free = await answerWithFreeProviders({
+      datasetName: dataset.name,
+      columns: content.columns,
+      rows: content.rows,
+      question: body.question!.slice(0, 500),
+    }).catch(() => null);
+    return free ? NextResponse.json({ insight: free.insight, dataset: dataset.name }) : analystFallback();
+  };
+  if (!apiKey) return freeFallback();
   const columnIndex: Record<string, string[]> = {};
   content.columns.forEach((c, i) => { columnIndex[c] = content.rows.map((r) => r[i]); });
   try {
@@ -82,12 +95,14 @@ export async function POST(req: NextRequest) {
       apiKey,
       prepared: { datasetForInference: "", rowCount: content.rows.length, columns: content.columns, columnIndex },
       question: body.question.slice(0, 500),
-      startedAt, inferenceDeadlineMs: 55_000, responseDeadlineMs: 60_000,
+      // Leave budget for the free-provider fallback when one is configured.
+      startedAt,
+      inferenceDeadlineMs: hasFreeProvider() ? 35_000 : 55_000,
+      responseDeadlineMs: hasFreeProvider() ? 38_000 : 60_000,
     });
-    if (outcome.kind === "withheld") return analystFallback();
+    if (outcome.kind === "withheld") return freeFallback();
     return NextResponse.json({ insight: outcome.insight, dataset: dataset.name });
   } catch {
-    // LLM enclave unreachable: never leave a paid question unanswered.
-    return analystFallback();
+    return freeFallback();
   }
 }

@@ -361,6 +361,11 @@ export default function DocsPage() {
           </li>
           <li>Testnet only, with no escrow contract. Transfers settle directly to recipients.</li>
           <li>
+            <strong>Fallback answers:</strong> if the attested enclave path is unavailable, a paid question
+            may be answered by a fallback AI provider from aggregate statistics computed by Pythia — raw
+            dataset rows are never sent to that provider.
+          </li>
+          <li>
             Questions are limited to 2,000 characters, and about the first 32,000 characters of a dataset are
             given to the model.
           </li>

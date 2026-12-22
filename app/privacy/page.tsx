@@ -40,8 +40,10 @@ export default function PrivacyPage() {
           <li>There are no Pythia accounts, no cookies, no analytics and no advertising trackers.</li>
           <li>You are identified only by your wallet address, which is public on the blockchain.</li>
           <li>
-            Questions are only ever sent encrypted to a verified AI enclave, and the question text isn&apos;t kept
-            after your request finishes.
+            Questions go encrypted to a verified AI enclave first. If that path is unavailable, Pythia may send
+            only your question plus locally computed aggregate statistics (never raw dataset rows) to a
+            fallback AI provider so a paid question still gets answered. Question text isn&apos;t kept after
+            your request finishes.
           </li>
           <li>
             Answers are aggregate-only: Pythia refuses questions that ask for raw records and withholds answers
@@ -208,6 +210,10 @@ export default function PrivacyPage() {
             <tr>
               <td>NEAR AI Cloud</td>
               <td>The prompt (your question plus dataset contents), always encrypted to its enclave.</td>
+            </tr>
+            <tr>
+              <td>Fallback AI providers (Google Gemini / Groq, when configured)</td>
+              <td>Only if the enclave path fails: your question plus aggregate statistics computed by Pythia. Never raw dataset rows.</td>
             </tr>
             <tr>
               <td>Supabase</td>
