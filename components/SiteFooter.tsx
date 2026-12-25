@@ -13,7 +13,7 @@ export default function SiteFooter({ className = "max-w-6xl" }: { className?: st
       className={`mx-auto flex w-full flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/10 px-4 py-5 text-xs text-slate-500 sm:px-6 ${className}`}
     >
       <span className="flex items-center gap-2">
-        <Image src="/logo-mark.svg" alt="" width={18} height={18} className="size-[18px] object-contain opacity-80" />
+        <img src="/logo-mark.svg" alt="" width={18} height={18} className="size-[18px] object-contain opacity-80" />
         Pythia · Confidential data marketplace
       </span>
       <nav aria-label="Footer" className="ml-auto">

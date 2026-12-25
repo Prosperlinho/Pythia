@@ -123,7 +123,7 @@ export default function LandingPage() {
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0B1120]/80 shadow-[0_1px_0_rgb(255_255_255/0.03),0_8px_24px_-12px_rgb(0_0_0/0.6)] backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5 sm:px-6">
           <a href="#top" className="flex items-center gap-2" aria-label="Pythia home">
-            <Image src="/logo-mark.svg" alt="" width={32} height={32} className="size-8 object-contain" priority />
+            <img src="/logo-mark.svg" alt="" width={32} height={32} className="size-8 object-contain" />
             <span className="text-sm font-semibold tracking-[0.08em] text-white">Pythia</span>
           </a>
 
