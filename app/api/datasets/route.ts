@@ -31,8 +31,8 @@ export async function POST(req: NextRequest) {
   };
   try {
     await savePublished(dataset);
-  } catch {
-    return NextResponse.json({ error: "Could not save the dataset. Try again." }, { status: 500 });
+  } catch (err) {
+    return NextResponse.json({ error: "Could not save the dataset. Try again.", detail: err instanceof Error ? err.message : "unknown" }, { status: 500 });
   }
   return NextResponse.json({ ok: true, id: dataset.id, durable: durableEnabled() });
 }

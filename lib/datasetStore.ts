@@ -60,7 +60,7 @@ async function rest(path: string, init?: RequestInit) {
   const res = await fetch(`${supabaseUrl()}/rest/v1/${path}`, {
     ...init, headers: { ...headers(), ...(init?.headers ?? {}) }, cache: "no-store",
   });
-  if (!res.ok) { console.warn("[Dataset Store] failed", res.status, (await res.text()).slice(0, 200)); throw new Error(`Dataset store failed (${res.status})`); }
+  if (!res.ok) { const detail = (await res.text()).slice(0, 200); console.warn("[Dataset Store] failed", res.status, detail); throw new Error(`Dataset store failed (${res.status}): ${detail}`); }
   return res;
 }
 
