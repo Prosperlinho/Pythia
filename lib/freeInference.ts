@@ -23,7 +23,7 @@ function providers(): Provider[] {
       name: "gemini",
       url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
       apiKey: geminiKey,
-      model: process.env.GEMINI_MODEL ?? "gemini-3.8-flash",
+      model: process.env.GEMINI_MODEL ?? "gemini-4-hydrogen",
     });
   }
   if (process.env.GROQ_API_KEY) {
@@ -114,7 +114,7 @@ export async function answerWithFreeProviders({
             { role: "user", content: userPrompt },
           ],
           max_tokens: 600,
-          temperature: 0.2,
+          ...(provider.name === "gemini" ? { reasoning_effort: "low" } : { temperature: 0.2 }),
         }),
         cache: "no-store",
         signal: AbortSignal.timeout(20_000),
