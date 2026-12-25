@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ethers } from "ethers";
 import { DATASETS, DATASET_ROWS } from "@/lib/datasets";
 import { REAL_ROWS } from "@/lib/realData";
-import { findPublished } from "@/app/api/datasets/route";
+import { findPublished } from "@/lib/datasetStore";
 import { answerPrivately } from "@/lib/privateAnswer";
 import { answerWithFreeProviders, hasFreeProvider } from "@/lib/freeInference";
 
@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
   const startedAt = Date.now();
   let body: { datasetId?: string; question?: string; txHash?: string; payer?: string };
   try { body = await req.json(); } catch { return NextResponse.json({ error: "Bad request" }, { status: 400 }); }
-  const published = body.datasetId ? findPublished(body.datasetId) : undefined;
+  const published = body.datasetId ? await findPublished(body.datasetId).catch(() => undefined) : undefined;
   const dataset = DATASETS.find((d) => d.id === body.datasetId) ?? (published ? { id: published.id, name: published.name, price: published.price } : undefined);
   if (!dataset || !body.question?.trim() || !body.txHash) return NextResponse.json({ error: "Dataset, question and payment transaction are required." }, { status: 400 });
   if (usedTx.has(body.txHash)) return NextResponse.json({ error: "This payment was already used for a question." }, { status: 409 });
