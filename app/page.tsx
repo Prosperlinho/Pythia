@@ -6,7 +6,7 @@ import { ArrowUp } from "lucide-react";
 import { useRouter } from "next/navigation";
 import LandingIntro from "@/components/LandingIntro";
 import SiteFooter from "@/components/SiteFooter";
-import { useWallet } from "@/components/WalletProvider";
+import { ethers } from "ethers";
 
 const MARKETPLACE_PATH = "/marketplace";
 // Remembers that the visitor clicked "Open Marketplace" so the redirect still
@@ -35,6 +35,7 @@ const NAV_LINKS = [
   { href: "#how-it-works", label: "How it works" },
   { href: "#data-owners", label: "Owners" },
   { href: "#buyers-agents", label: "Buyers" },
+  { href: "/score", label: "Pythia Score" },
 ];
 
 // Show the back-to-top button once the visitor is this close to the bottom.
@@ -47,7 +48,8 @@ function scrollToTop() {
 
 export default function LandingPage() {
   const router = useRouter();
-  const { accountId, isReady, error: walletContextError, signIn } = useWallet();
+  const isReady = true;
+  const walletContextError = null;
   const [isAwaitingWallet, setIsAwaitingWallet] = useState(false);
   const [connectError, setConnectError] = useState<string | null>(null);
   const [showBackToTop, setShowBackToTop] = useState(false);
@@ -77,44 +79,48 @@ export default function LandingPage() {
     };
   }, []);
 
-  // Enter the marketplace only once a wallet connection has actually landed.
-  useEffect(() => {
-    if (!accountId) return;
-    if (isAwaitingWallet || readIntent()) {
-      writeIntent(false);
-      router.push(MARKETPLACE_PATH);
-    }
-  }, [accountId, isAwaitingWallet, router]);
 
-  async function handleOpenMarketplace() {
+  const [showWalletChoice, setShowWalletChoice] = useState(false);
+
+  async function connectEvmAndOpen() {
     setConnectError(null);
-
-    if (accountId) {
-      router.push(MARKETPLACE_PATH);
+    const eth = (window as unknown as { ethereum?: { request: (a: { method: string; params?: unknown[] }) => Promise<unknown> } }).ethereum;
+    if (!eth) {
+      setConnectError("No browser EVM wallet found. Enter with a passkey instead — no install needed.");
       return;
     }
-
-    writeIntent(true);
-    setIsAwaitingWallet(true);
     try {
-      await signIn();
+      try {
+        await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x61" }] });
+      } catch {
+        await eth.request({ method: "wallet_addEthereumChain", params: [{ chainId: "0x61", chainName: "BNB Smart Chain Testnet", nativeCurrency: { name: "tBNB", symbol: "tBNB", decimals: 18 }, rpcUrls: ["https://bsc-testnet-dataseed.bnbchain.org"], blockExplorerUrls: ["https://testnet.bscscan.com"] }] });
+      }
+      await eth.request({ method: "eth_requestAccounts" });
+      router.push("/score");
     } catch {
-      writeIntent(false);
-      setIsAwaitingWallet(false);
-      setConnectError(
-        "Couldn't open your wallet. Please try again.",
-      );
+      setConnectError("Couldn't connect your EVM wallet. Please try again.");
     }
   }
 
+  async function enterWithPasskeyAndOpen() {
+    setConnectError(null);
+    try {
+      const { createPasskeyWallet, hasPasskeyWallet, unlockWithPasskey } = await import("@/lib/passkeyWallet");
+      if (hasPasskeyWallet()) await unlockWithPasskey();
+      else await createPasskeyWallet();
+      router.push("/score");
+    } catch (err) {
+      setConnectError(err instanceof Error ? err.message : "Passkey failed. Please try again.");
+    }
+  }
+
+  async function handleOpenMarketplace() {
+    setConnectError(null);
+    setShowWalletChoice(true);
+  }
+
   const activeError = connectError ?? walletContextError;
-  const ctaHint = !isReady
-    ? "Getting your wallet ready…"
-    : accountId
-      ? "Wallet connected. You're ready to continue."
-      : isAwaitingWallet
-        ? "Finish connecting in the wallet window to continue."
-        : "Connect a wallet to continue.";
+  const ctaHint = "Connect a browser EVM wallet or enter with a passkey to continue.";
 
   return (
     // overflow-x-clip (not hidden) so this wrapper doesn't become a scroll
@@ -176,6 +182,18 @@ export default function LandingPage() {
       >
         <ArrowUp aria-hidden="true" className="size-5" />
       </button>
+
+      {showWalletChoice && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 px-4" role="dialog" aria-modal="true" aria-label="Choose wallet">
+          <div className="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-5 text-slate-50 shadow-2xl">
+            <h2 className="text-lg font-semibold">Open Marketplace</h2>
+            <p className="mt-1 text-sm text-slate-300">Pythia runs on BNB Chain. Connect a browser EVM wallet, or enter with a passkey — your wallet is created automatically and every transaction is signed with your passkey.</p>
+            <button type="button" onClick={() => void connectEvmAndOpen()} className="mt-4 w-full rounded-full bg-cyan-400 py-3 font-semibold text-slate-950 hover:bg-cyan-300">Browser EVM wallet</button>
+            <button type="button" onClick={() => void enterWithPasskeyAndOpen()} className="mt-2 w-full rounded-full border border-slate-700 py-3 font-semibold hover:border-cyan-400">Enter with passkey</button>
+            <button type="button" onClick={() => setShowWalletChoice(false)} className="mt-2 w-full py-2 text-xs text-slate-400">Cancel</button>
+          </div>
+        </div>
+      )}
 
       {activeError && (
         <div
