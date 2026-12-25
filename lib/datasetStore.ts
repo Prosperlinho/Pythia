@@ -27,7 +27,9 @@ export const durableEnabled = () => Boolean(supabaseUrl() && serviceKey());
 
 function headers() {
   const key = serviceKey()!;
-  return { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
+  return key.startsWith("sb_")
+    ? { apikey: key, "Content-Type": "application/json" }
+    : { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
 }
 
 function encryptionKey() {
@@ -58,7 +60,7 @@ async function rest(path: string, init?: RequestInit) {
   const res = await fetch(`${supabaseUrl()}/rest/v1/${path}`, {
     ...init, headers: { ...headers(), ...(init?.headers ?? {}) }, cache: "no-store",
   });
-  if (!res.ok) throw new Error(`Dataset store failed (${res.status})`);
+  if (!res.ok) { console.warn("[Dataset Store] failed", res.status, (await res.text()).slice(0, 200)); throw new Error(`Dataset store failed (${res.status})`); }
   return res;
 }
 
