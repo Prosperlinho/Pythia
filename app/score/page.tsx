@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { ethers } from "ethers";
 import { DATASETS, type DatasetMeta } from "@/lib/datasets";
@@ -202,6 +201,23 @@ export default function MarketplacePage() {
     setStatus(`Loaded ${rows.length} rows, ${columns.length} columns. The file stays sealed — buyers only get insights.`);
   }
 
+  async function unpublish(d: DatasetMeta) {
+    if (!window.confirm(`Unpublish "${d.name}"? The listing and its file rows will be deleted from Pythia.`)) return;
+    setBusy(true);
+    try {
+      const timestamp = Date.now();
+      const s = await signer();
+      const signature = await s.signMessage(`Unpublish Pythia dataset ${d.id} at ${timestamp}`);
+      const res = await fetch("/api/datasets", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: d.id, signature, timestamp }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Unpublish failed");
+      setDatasets((list) => list.filter((x) => x.id !== d.id));
+      if (selected.id === d.id) setSelected(DATASETS[0]);
+      setStatus("Unpublished. The listing and file rows were deleted from Pythia.");
+    } catch (err) { setStatus(err instanceof Error ? err.message.slice(0, 200) : "Unpublish failed"); }
+    finally { setBusy(false); }
+  }
+
   async function publish() {
     if (!fileInfo) { setStatus("Upload your data file first (CSV, TSV or JSON)."); return; }
     if (!pub.name.trim() || !pub.description.trim() || !(Number(pub.price) > 0)) { setStatus("Add a name, description and price."); return; }
@@ -223,7 +239,7 @@ export default function MarketplacePage() {
       <header className="sticky top-0 z-40 border-b border-slate-800 bg-[#0B1120]/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5" aria-label="Pythia home">
-            <Image src="/logo-mark.png" alt="" width={32} height={32} className="size-8 object-contain" priority />
+            <img src="/logo-mark.svg" alt="" width={32} height={32} className="size-8 object-contain" />
             <span className="font-semibold">Pythia</span>
           </Link>
           <nav className="order-3 flex w-full gap-1 rounded-full border border-slate-800 bg-slate-900 p-1 sm:order-2 sm:ml-4 sm:w-auto" aria-label="Marketplace">
@@ -363,6 +379,18 @@ export default function MarketplacePage() {
               className="mt-2 w-full rounded-full bg-cyan-400 py-3.5 font-semibold text-slate-950 disabled:opacity-40">
               {busy ? "Publishing…" : account ? "Publish dataset" : "Enter with passkey first"}
             </button>
+            {account && datasets.some((d) => d.owner?.toLowerCase() === account.toLowerCase()) && (
+              <div className="mt-6 border-t border-slate-800 pt-4">
+                <h3 className="font-semibold">Your published datasets</h3>
+                <p className="mt-1 text-xs text-slate-400">Unpublishing deletes the listing and its file rows from Pythia entirely.</p>
+                {datasets.filter((d) => d.owner?.toLowerCase() === account.toLowerCase()).map((d) => (
+                  <div key={d.id} className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-[#0B1120] px-4 py-3">
+                    <span className="min-w-0"><span className="block truncate font-semibold">{d.name}</span><span className="text-xs text-slate-400">{d.records} · {d.price} tBNB/question</span></span>
+                    <button disabled={busy} onClick={() => void unpublish(d)} className="shrink-0 rounded-full border border-red-400/60 px-4 py-2 text-sm font-semibold text-red-300 disabled:opacity-40">Unpublish</button>
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
         )}
 

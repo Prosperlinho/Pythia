@@ -1,7 +1,7 @@
 // Private dataset catalogue: buyers see name, description and price only.
 // Rows never leave the server; buyers pay per question and receive an AI
 // insight from the enclave, never the raw dataset.
-export type DatasetMeta = { id: string; name: string; category: string; description: string; records: string; price: string; sampleQuestions: string[] };
+export type DatasetMeta = { id: string; name: string; category: string; description: string; records: string; price: string; sampleQuestions: string[]; owner?: string };
 export const DATASETS: DatasetMeta[] = [
   { id: "security-research", name: "Smart Contract Audit Findings", category: "Security Research", description: "Audited findings across DeFi protocols: vulnerability classes, severity, exploit paths, losses and remediation outcomes.", records: "250 incidents", price: "0.002", sampleQuestions: ["Which vulnerability class causes the most critical findings?", "What should a lending protocol audit first?"] },
   { id: "wallet-labels", name: "DeFi Protocol TVL & Categories", category: "Onchain Intelligence", description: "Live TVL, category, chain and audit status for the largest DeFi protocols, refreshed from public onchain data.", records: "250 protocols", price: "0.003", sampleQuestions: ["Which categories hold the most TVL right now?", "Which large protocols are shrinking fastest this week?"] },

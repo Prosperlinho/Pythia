@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { verifyMessage } from "ethers";
 // Published datasets (demo store). File contents stay server-side; only
 // metadata is listed. Buyers pay per question for an enclave insight.
 export type Published = { id: string; name: string; category: string; description: string; records: string; price: string; owner: string; columns: string[]; rows: string[][] };
@@ -21,3 +22,21 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({ ok: true, id: dataset.id });
 }
 export function findPublished(id: string) { return store.find((d) => d.id === id); }
+
+export async function DELETE(req: NextRequest) {
+  let body: { id?: string; signature?: string; timestamp?: number };
+  try { body = await req.json(); } catch { return NextResponse.json({ error: "Bad request" }, { status: 400 }); }
+  const idx = store.findIndex((d) => d.id === body.id);
+  if (idx < 0) return NextResponse.json({ error: "Dataset not found. It may already be unpublished." }, { status: 404 });
+  const dataset = store[idx];
+  if (!dataset.owner) return NextResponse.json({ error: "This dataset has no owner wallet recorded." }, { status: 400 });
+  if (!body.signature || !body.timestamp || Math.abs(Date.now() - body.timestamp) > 5 * 60_000)
+    return NextResponse.json({ error: "Sign the unpublish request again." }, { status: 400 });
+  let signer = "";
+  try { signer = verifyMessage(`Unpublish Pythia dataset ${dataset.id} at ${body.timestamp}`, body.signature); } catch { /* invalid */ }
+  if (signer.toLowerCase() !== dataset.owner.toLowerCase())
+    return NextResponse.json({ error: "Only the owner wallet can unpublish this dataset." }, { status: 403 });
+  store.splice(idx, 1);
+  dataset.rows = []; dataset.columns = [];
+  return NextResponse.json({ ok: true, deleted: dataset.id });
+}
