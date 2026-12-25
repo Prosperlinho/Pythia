@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
   },
   cacheComponents: true,
+  images: { dangerouslyAllowSVG: true, contentDispositionType: "attachment", contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;" },
   partialPrefetching: true,
   serverExternalPackages: ["pdf-parse", "@phala/dcap-qvl"],
   typescript: {
