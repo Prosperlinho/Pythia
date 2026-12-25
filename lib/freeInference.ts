@@ -102,7 +102,12 @@ export async function answerWithFreeProviders({
   const summary = buildAggregateSummary(columns, rows);
   const userPrompt = `Dataset: ${datasetName}\nAggregate summary (no raw rows):\n${JSON.stringify(summary)}\n\nQuestion:\n${question}`;
 
-  for (const provider of providers()) {
+  const attempts = providers().flatMap((provider) =>
+    provider.name === "gemini"
+      ? [provider, { ...provider, model: "gemini-3.8-flash" }]
+      : [provider],
+  );
+  for (const provider of attempts) {
     try {
       const response = await fetch(provider.url, {
         method: "POST",
@@ -113,8 +118,8 @@ export async function answerWithFreeProviders({
             { role: "system", content: SYSTEM_PROMPT },
             { role: "user", content: userPrompt },
           ],
-          max_tokens: 600,
-          ...(provider.name === "gemini" ? { reasoning_effort: "low" } : { temperature: 0.2 }),
+          max_tokens: 2000,
+          ...(provider.name === "gemini" ? {} : { temperature: 0.2 }),
         }),
         cache: "no-store",
         signal: AbortSignal.timeout(20_000),
