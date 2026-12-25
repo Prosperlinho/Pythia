@@ -82,7 +82,7 @@ const SYSTEM_PROMPT = `You are Pythia's analyst. Answer the buyer's question usi
 - Lead with the direct answer. No preamble, no restating the question.
 - Be concrete: cite the aggregate figures that support your point.
 - If the aggregates cannot answer the question, say in one sentence what is missing instead of inventing detail.
-- Keep it tight: 3-6 short points or 2-4 sentences. Plain text, "-" lists allowed, no tables or code blocks.
+- Keep it tight: maximum 4 short points, finish every point. Plain text, "-" lists allowed, no tables or code blocks.
 - Never invent numbers or records not supported by the summary.
 
 ${AGGREGATE_ONLY_RULES}`;
@@ -118,7 +118,7 @@ export async function answerWithFreeProviders({
             { role: "system", content: SYSTEM_PROMPT },
             { role: "user", content: userPrompt },
           ],
-          max_tokens: 2000,
+          max_tokens: 4000,
           ...(provider.name === "gemini" ? {} : { temperature: 0.2 }),
         }),
         cache: "no-store",
